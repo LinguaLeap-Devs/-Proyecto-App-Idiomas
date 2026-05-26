@@ -12,5 +12,9 @@ app/build/
 .idea/workspace.xml
 
 # Archivos locales y de sistema
-local.properties
+# local.properties <-- DESCOMENTADO PARA COMPARTIR CREDENCIALES (CUIDADO: NO RECOMENDADO PARA REPOS PÚBLICOS)
+# local.properties
 .DS_Store
+
+# Permitir google-services.json
+!google-services.json
