@@ -34,6 +34,7 @@ fun LoginScreen(
         onNavigateBack: () -> Unit,
         onLoginSuccess: () -> Unit
 ) {
+    //varible de estados
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val context = LocalContext.current
