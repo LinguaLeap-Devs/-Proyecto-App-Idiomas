@@ -1,6 +1,6 @@
 package com.lingualeap.data.model
 
-// ── USUARIO ──────────────────────────────
+// ── USUARIO - Define toda la información que guardamos de un usuario.
 data class User(
     val id            : String = "",
     val name          : String = "",
