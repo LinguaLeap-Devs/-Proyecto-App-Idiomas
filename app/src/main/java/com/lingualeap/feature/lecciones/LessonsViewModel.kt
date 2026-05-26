@@ -14,12 +14,6 @@ import kotlinx.coroutines.tasks.await
 class LessonsViewModel(application: Application) : AndroidViewModel(application) {
     private val db = FirebaseFirestore.getInstance()
 
-    init {
-        viewModelScope.launch {
-            inyectarDatosFirebase()
-        }
-    }
-
     private val _lecciones = MutableStateFlow<List<Lesson>>(emptyList())
     val lecciones: StateFlow<List<Lesson>> = _lecciones
 
@@ -32,17 +26,11 @@ class LessonsViewModel(application: Application) : AndroidViewModel(application)
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando
 
-    /**
-     * Carga las palabras de una categoría específica del glosario desde Firestore.
-     * Si la categoría es "favorites", utiliza la lista de IDs proporcionada.
-     */
     fun cargarPalabrasGlosario(categoriaId: String, favoritosIds: List<String> = emptyList()) {
         viewModelScope.launch {
             _cargando.value = true
             try {
                 if (categoriaId == "favorites") {
-                    // Cargamos favoritos: podemos buscarlos en AppData o en una colección global si existiera.
-                    // Por ahora usamos AppData.findWordData para reconstruir la lista desde los IDs.
                     _palabrasGlosario.value = favoritosIds.mapNotNull { AppData.findWordData(it) }
                 } else {
                     val snapshot = db.collection("glossary")
@@ -55,7 +43,6 @@ class LessonsViewModel(application: Application) : AndroidViewModel(application)
                     if (lista.isNotEmpty()) {
                         _palabrasGlosario.value = lista
                     } else {
-                        // Fallback a AppData si Firebase está vacío
                         _palabrasGlosario.value = when(categoriaId) {
                             "viajes" -> AppData.glossaryViajes
                             "comida" -> AppData.glossaryComida
@@ -77,43 +64,30 @@ class LessonsViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * OPTIMIZADO: Carga lecciones usando la versión 92 (Ruta completa de 8 lecciones).
+     */
     fun cargarLeccionesDesdeFirebase(langCode: String) {
         viewModelScope.launch {
             _cargando.value = true
             try {
-                val mapCompleto = mutableMapOf<Int, Lesson>()
-                val langRef = db.collection("languages").document(langCode)
+                // Sincronizado con v92 que tiene todas las lecciones del 1 al 8
+                val snapshot = db.collectionGroup("lessons")
+                    .whereEqualTo("languageCode", langCode)
+                    .whereEqualTo("dataVersion", 92L)
+                    .get()
+                    .await()
                 
-                val levelsSnapshot = langRef.collection("levels").get().await()
+                val leccionesSnapshot = snapshot.toObjects(Lesson::class.java)
                 
-                for (levelDoc in levelsSnapshot.documents) {
-                    val levelId = levelDoc.id
-                    val subtopicsSnapshot = langRef.collection("levels").document(levelId)
-                        .collection("subtopics").get().await()
-                    
-                    for (subtopicDoc in subtopicsSnapshot.documents) {
-                        val subtopicId = subtopicDoc.id
-                        val lessonsSnapshot = langRef.collection("levels").document(levelId)
-                            .collection("subtopics").document(subtopicId)
-                            .collection("lessons").get().await()
-                        
-                        for (lesson in lessonsSnapshot.toObjects(Lesson::class.java)) {
-                            val existing = mapCompleto[lesson.id]
-                            // Si hay duplicados en Firebase, nos quedamos con la que tenga más preguntas
-                            if (existing == null || lesson.questions.size > existing.questions.size) {
-                                mapCompleto[lesson.id] = lesson
-                            }
-                        }
-                    }
-                }
-
-                if (mapCompleto.isEmpty()) {
+                if (leccionesSnapshot.isEmpty()) {
+                    Log.d("LessonsViewModel", "v92 no encontrada en Firebase, usando AppData local")
                     _lecciones.value = AppData.getLessonsForLanguage(langCode)
                 } else {
-                    _lecciones.value = mapCompleto.values.sortedBy { it.id }
+                    _lecciones.value = leccionesSnapshot.sortedBy { it.id }
                 }
             } catch (e: Exception) {
-                Log.e("LessonsViewModel", "Error al cargar jerarquía para $langCode", e)
+                Log.e("LessonsViewModel", "Error cargando lecciones v92", e)
                 _lecciones.value = AppData.getLessonsForLanguage(langCode)
             } finally {
                 _cargando.value = false
@@ -138,62 +112,6 @@ class LessonsViewModel(application: Application) : AndroidViewModel(application)
             } finally {
                 _cargando.value = false
             }
-        }
-    }
-
-    private suspend fun inyectarDatosFirebase() {
-        try {
-            val langCode = "en"
-            val levelId = "BEGINNER" // Usando tu estructura existente
-            val subtopicId = "general" // Como pediste, inyectamos en 'general'
-            
-            val langRef = db.collection("languages").document(langCode)
-            
-            // Nivel (usando merge para no borrar tus otros datos)
-            langRef.collection("levels").document(levelId).set(
-                mapOf("id" to levelId, "name" to "Principiante (A1)"),
-                com.google.firebase.firestore.SetOptions.merge()
-            ).await()
-            
-            // Subtopic (usando merge)
-            langRef.collection("levels").document(levelId)
-                .collection("subtopics").document(subtopicId).set(
-                    mapOf("id" to subtopicId, "title" to "Etapa 1"),
-                    com.google.firebase.firestore.SetOptions.merge()
-                ).await()
-            
-            val genericQuestions = listOf(
-                Question(1, "¿Cómo se dice 'Hola'?", listOf("Hello", "Bye", "Please"), "Hello"),
-                Question(2, "¿Cómo se dice 'Adiós'?", listOf("Thanks", "Goodbye", "Water"), "Goodbye"),
-                Question(3, "¿Cómo se dice 'Por favor'?", listOf("Coffee", "Please", "Friend"), "Please"),
-                Question(4, "¿Cómo se dice 'Gracias'?", listOf("Thank you", "House", "Car"), "Thank you"),
-                Question(5, "¿Cómo se dice 'Agua'?", listOf("Food", "Water", "Hello"), "Water"),
-                Question(6, "¿Cómo se dice 'Café'?", listOf("Coffee", "Bye", "Please"), "Coffee"),
-                Question(7, "¿Cómo se dice 'Amigo'?", listOf("Thanks", "Goodbye", "Friend"), "Friend"),
-                Question(8, "¿Cómo se dice 'Casa'?", listOf("Coffee", "House", "Friend"), "House"),
-                Question(9, "¿Cómo se dice 'Coche'?", listOf("Car", "House", "Water"), "Car"),
-                Question(10, "¿Cómo se dice 'Comida'?", listOf("Food", "Water", "Hello"), "Food")
-            )
-            
-            // Lecciones
-            val lessons = AppData.getLessonsForLanguage(langCode).map { lesson ->
-                val newQuestions = genericQuestions.map { q -> 
-                    q.copy(id = lesson.id * 100 + q.id) 
-                }
-                lesson.copy(questions = newQuestions)
-            }
-            
-            for (lesson in lessons) {
-                langRef.collection("levels").document(levelId)
-                    .collection("subtopics").document(subtopicId)
-                    .collection("lessons").document(lesson.id.toString())
-                    .set(lesson).await()
-            }
-            
-            Log.d("LessonsViewModel", "Datos inyectados correctamente a Firebase")
-            cargarLeccionesDesdeFirebase("en")
-        } catch(e: Exception) {
-            Log.e("LessonsViewModel", "Error inyectando datos", e)
         }
     }
 }

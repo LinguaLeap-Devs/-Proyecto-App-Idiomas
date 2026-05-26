@@ -14,30 +14,23 @@ import kotlinx.coroutines.tasks.await
 
 class DatabaseSyncManager(private val context: Context) {
 
-    // Versión 80: Forzamos la inyección de las LECCIONES de la Home con sus PREGUNTAS
-    private val VERSION_ACTUAL_DATOS = 80 
+    // Versión 92: Ruta completa de 8 lecciones con 10 preguntas cada una
+    private val VERSION_ACTUAL_DATOS = 92
 
     fun verificarYSincronizar(coroutineScope: CoroutineScope) {
         val prefs = context.getSharedPreferences("lingualeap_prefs", Context.MODE_PRIVATE)
         val versionSincronizada = prefs.getInt("version_db_firestore", 0)
 
-        Log.i("DatabaseSyncManager", ">>> ESTADO SYNC: Local=$versionSincronizada | Requerida=$VERSION_ACTUAL_DATOS")
-
         if (versionSincronizada < VERSION_ACTUAL_DATOS) {
             coroutineScope.launch(Dispatchers.IO) {
                 try {
-                    mostrarToast("Inyectando nodos de la Home y preguntas...")
-                    Log.i("DatabaseSyncManager", ">>> INICIANDO CARGA DE RUTA DE APRENDIZAJE (v$VERSION_ACTUAL_DATOS) <<<")
-                    
+                    mostrarToast("Sincronizando ruta completa (v92)...")
                     sincronizarTodoFirestore()
-                    
                     prefs.edit().putInt("version_db_firestore", VERSION_ACTUAL_DATOS).apply()
-                    
-                    Log.i("DatabaseSyncManager", ">>> ¡ÉXITO! HOME Y PREGUNTAS SINCRONIZADOS EN FIREBASE <<<")
-                    mostrarToast("✅ Firebase actualizado correctamente")
+                    mostrarToast("✅ Ruta de aprendizaje v92 cargada")
                 } catch (e: Exception) {
-                    Log.e("DatabaseSyncManager", "!!! ERROR EN SINCRONIZACIÓN: ${e.message}", e)
-                    mostrarToast("❌ Error al inyectar datos")
+                    Log.e("DatabaseSyncManager", "Error en sincronización", e)
+                    mostrarToast("❌ Error al actualizar ruta")
                 }
             }
         }
@@ -45,7 +38,7 @@ class DatabaseSyncManager(private val context: Context) {
 
     private suspend fun mostrarToast(mensaje: String) {
         withContext(Dispatchers.Main) {
-            Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, mensaje, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -67,47 +60,61 @@ class DatabaseSyncManager(private val context: Context) {
             "comida" to AppData.glossaryComida,
             "cultura" to AppData.glossaryCultura,
             "negocios" to AppData.glossaryNegocios,
-            "hogar" to AppData.glossaryHogar
-        )
+            "hogar" to AppData.glossaryHogar,
+            "transporte" to AppData.glossaryTransporte,
+            "ropa" to AppData.glossaryRopa,
+            "frases" to AppData.glossaryFrases
+        ).filter { it.value.isNotEmpty() }
+
         for ((catId, lista) in glosarios) {
             val catRef = db.collection("glossary").document(catId)
             catRef.set(mapOf("id" to catId, "title" to catId.replaceFirstChar { it.uppercase() })).await()
             for (wordItem in lista) {
-                if (wordItem.word.isNotEmpty()) {
-                    catRef.collection("words").document(wordItem.word).set(wordItem).await()
-                }
+                catRef.collection("words").document(wordItem.word).set(wordItem).await()
             }
         }
 
-        // 3. Idiomas y Lecciones (Nodos de la Home con Preguntas)
+        // 3. Idiomas y Lecciones
         for (idioma in AppData.availableLanguages) {
             db.collection("languages").document(idioma.code).set(idioma).await()
 
-            for (nivelEnum in LessonLevel.entries) {
+            val todasLasLecciones = AppData.getLessonsForLanguage(idioma.code)
+            val nivelesConContenido = todasLasLecciones.map { it.level }.distinct()
+
+            for (nivelEnum in nivelesConContenido) {
                 val levelDocRef = db.collection("languages").document(idioma.code)
                     .collection("levels").document(nivelEnum.name)
 
-                levelDocRef.set(mapOf("name" to nivelEnum.displayName)).await()
+                levelDocRef.set(mapOf("id" to nivelEnum.name, "name" to nivelEnum.displayName)).await()
 
-                val lecciones = AppData.getLessonsForLanguage(idioma.code).filter { it.level == nivelEnum }
-                for (leccion in lecciones) {
-                    val subtopicId = leccion.subtopicId.ifBlank { "etapa_1" }
+                val leccionesDelNivel = todasLasLecciones.filter { it.level == nivelEnum }
+                val leccionesPorSubtema = leccionesDelNivel.groupBy { it.subtopicId.ifBlank { "general" } }
+
+                for ((subtopicId, lecciones) in leccionesPorSubtema) {
                     val subtopicRef = levelDocRef.collection("subtopics").document(subtopicId)
-                    subtopicRef.set(mapOf("title" to "ORDEN EN EL CAFÉ")).await()
+                    val subtopicTitle = if (subtopicId == "general") "Etapa Inicial" else subtopicId.replace("_", " ").replaceFirstChar { it.uppercase() }
                     
-                    // A. Guardamos el documento de la lección
-                    val lessonDocRef = subtopicRef.collection("lessons").document(leccion.id.toString())
-                    lessonDocRef.set(leccion).await()
-
-                    // B. Inyectamos las PREGUNTAS como sub-colección
-                    for (pregunta in leccion.questions) {
-                        lessonDocRef.collection("questions")
-                            .document(pregunta.id.toString())
-                            .set(pregunta)
-                            .await()
+                    subtopicRef.set(mapOf("id" to subtopicId, "title" to subtopicTitle)).await()
+                    
+                    for (leccion in lecciones) {
+                        val mapLeccion = mutableMapOf<String, Any>(
+                            "id" to leccion.id,
+                            "title" to leccion.title,
+                            "description" to leccion.description,
+                            "emoji" to leccion.emoji,
+                            "imageUrl" to leccion.imageUrl,
+                            "level" to leccion.level.name,
+                            "subtopicId" to leccion.subtopicId,
+                            "durationMin" to leccion.durationMin,
+                            "xpReward" to leccion.xpReward,
+                            "isLocked" to leccion.isLocked,
+                            "isCompleted" to leccion.isCompleted,
+                            "questions" to leccion.questions,
+                            "languageCode" to idioma.code,
+                            "dataVersion" to VERSION_ACTUAL_DATOS.toLong()
+                        )
+                        subtopicRef.collection("lessons").document(leccion.id.toString()).set(mapLeccion).await()
                     }
-                    
-                    Log.d("DatabaseSyncManager", "Inyectado nodo: ${leccion.title} con ${leccion.questions.size} preguntas.")
                 }
             }
         }
