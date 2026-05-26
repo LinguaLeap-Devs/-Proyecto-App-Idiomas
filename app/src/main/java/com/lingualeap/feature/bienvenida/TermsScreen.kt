@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lingualeap.ui.theme.LinguaSpacing
+import com.lingualeap.R
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -20,7 +22,7 @@ fun TermsScreen(onNavigateBack: () -> Unit) {
             TopAppBar(
                 title = { 
                     Text(
-                        text = "Términos y Condiciones", 
+                        text = stringResource(R.string.terms_title), 
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black
                     ) 
@@ -29,7 +31,7 @@ fun TermsScreen(onNavigateBack: () -> Unit) {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack, 
-                            contentDescription = "Volver"
+                            contentDescription = stringResource(R.string.terms_back_content_desc)
                         )
                     }
                 },
@@ -49,16 +51,16 @@ fun TermsScreen(onNavigateBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                text = "Última actualización: Noviembre 2024",
+                text = stringResource(R.string.terms_updated),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp)
             )
             
-            TermSection("1. Uso de la Plataforma", "LinguaLeap otorga una licencia personal e intransferible para aprender idiomas mediante IA y gamificación.")
-            TermSection("2. Privacidad de Datos", "Utilizamos Firebase para proteger tu información. Tu progreso se sincroniza en la nube para que no pierdas tus rachas.")
-            TermSection("3. Tutoría por IA", "Nuestro Tutor IA utiliza modelos avanzados. Aunque es muy preciso, recomendamos contrastar conceptos complejos con fuentes oficiales.")
-            TermSection("4. Propiedad Intelectual", "Los algoritmos de aprendizaje y el contenido de las lecciones están protegidos por derechos de autor.")
+            TermSection(stringResource(R.string.terms_section_1_title), stringResource(R.string.terms_section_1_body))
+            TermSection(stringResource(R.string.terms_section_2_title), stringResource(R.string.terms_section_2_body))
+            TermSection(stringResource(R.string.terms_section_3_title), stringResource(R.string.terms_section_3_body))
+            TermSection(stringResource(R.string.terms_section_4_title), stringResource(R.string.terms_section_4_body))
             
             Spacer(Modifier.height(40.dp))
         }

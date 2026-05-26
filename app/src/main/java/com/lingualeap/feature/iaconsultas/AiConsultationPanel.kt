@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.feature.iaconsultas.AIViewModel
+import com.lingualeap.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun PanelConsultasBrevesIA(viewModel: AIViewModel) {
@@ -29,12 +31,12 @@ fun PanelConsultasBrevesIA(viewModel: AIViewModel) {
             .imePadding()
     ) {
         Text(
-            "Consultas rápidas con IA",
+            stringResource(R.string.ai_panel_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Black
         )
         Text(
-            "Resuelve tus dudas al instante.",
+            stringResource(R.string.ai_panel_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -68,7 +70,7 @@ fun PanelConsultasBrevesIA(viewModel: AIViewModel) {
                 modifier = Modifier.weight(1f),
                 placeholder = {
                     Text(
-                        "Ej: ¿Cómo se dice 'reunión'?",
+                        stringResource(R.string.ai_panel_placeholder),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
@@ -83,7 +85,7 @@ fun PanelConsultasBrevesIA(viewModel: AIViewModel) {
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = "Enviar",
+                    contentDescription = stringResource(R.string.ai_panel_send_content_desc),
                     tint =
                     if (!cargando && consulta.isNotBlank())
                         MaterialTheme.colorScheme.primary

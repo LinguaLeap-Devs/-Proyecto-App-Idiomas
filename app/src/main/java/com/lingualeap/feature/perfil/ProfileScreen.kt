@@ -21,18 +21,9 @@ import com.lingualeap.ui.components.UserAvatar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CoralOrange   = Color(0xFFF97316)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 @Composable
 fun ProfileScreen(
@@ -54,7 +45,7 @@ fun ProfileScreen(
         // ── ESTADÍSTICAS ────────────────────────────
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
             Text(
-                text = "ESTADÍSTICAS",
+                text = stringResource(R.string.profile_section_stats),
                 color = TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -66,21 +57,21 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ProfileStatCard(
-                    label = "Racha",
+                    label = stringResource(R.string.profile_stat_streak),
                     value = "${usuario?.streakDays ?: 0}",
                     emoji = "🔥",
                     color = CoralOrange,
                     modifier = Modifier.weight(1f)
                 )
                 ProfileStatCard(
-                    label = "XP Total",
+                    label = stringResource(R.string.profile_stat_total_xp),
                     value = "${usuario?.totalXp ?: 0}",
                     emoji = "⚡",
                     color = SunYellow,
                     modifier = Modifier.weight(1f)
                 )
                 ProfileStatCard(
-                    label = "Lecciones",
+                    label = stringResource(R.string.profile_stat_lessons),
                     value = "${usuario?.completedLessons?.size ?: 0}",
                     emoji = "📚",
                     color = NeonCyan,
@@ -94,7 +85,7 @@ fun ProfileScreen(
         // ── LOGROS / INSIGNIAS ──────────────────────
         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
             Text(
-                text = "MIS INSIGNIAS",
+                text = stringResource(R.string.profile_section_badges),
                 color = TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -105,8 +96,8 @@ fun ProfileScreen(
             val insignias = listOf(
                 Badge(
                     id = "racha_fuego",
-                    name = "Racha de fuego",
-                    description = "2 días seguidos",
+                    name = stringResource(R.string.profile_badge_fire_name),
+                    description = stringResource(R.string.profile_badge_fire_desc),
                     emoji = "🔥",
                     category = BadgeCategory.STREAK,
                     requirement = 2,
@@ -114,8 +105,8 @@ fun ProfileScreen(
                 ),
                 Badge(
                     id = "meta_superada",
-                    name = "Meta superada",
-                    description = "Completa tu meta diaria",
+                    name = stringResource(R.string.profile_badge_goal_name),
+                    description = stringResource(R.string.profile_badge_goal_desc),
                     emoji = "🏆",
                     category = BadgeCategory.XP_DAILY,
                     requirement = 50,
@@ -123,8 +114,8 @@ fun ProfileScreen(
                 ),
                 Badge(
                     id = "maestro_xp",
-                    name = "Maestro Lecciones",
-                    description = "Completa 10 lecciones",
+                    name = stringResource(R.string.profile_badge_master_name),
+                    description = stringResource(R.string.profile_badge_master_desc),
                     emoji = "✨",
                     category = BadgeCategory.LESSONS,
                     requirement = 10,
@@ -153,7 +144,7 @@ fun ProfileScreen(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Cerrar Sesión", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.profile_button_logout), fontWeight = FontWeight.Bold)
             }
         }
         
@@ -163,10 +154,10 @@ fun ProfileScreen(
 
 @Composable
 fun ProfileHeaderGalaxy(usuario: User?, onSettingsClick: () -> Unit) {
-    val fechaMiembro = if ((usuario?.memberSince ?: 0L) > 0) {
+        val fechaMiembro = if (usuario != null && usuario.memberSince > 0) {
         val sdf = SimpleDateFormat("MMMM yyyy", Locale("es"))
-        "Miembro desde ${sdf.format(Date(usuario!!.memberSince))}"
-    } else "Miembro estelar"
+        stringResource(R.string.profile_member_date, sdf.format(Date(usuario.memberSince)))
+    } else stringResource(R.string.profile_member_since)
 
     Box(
         modifier = Modifier
@@ -224,7 +215,7 @@ fun ProfileHeaderGalaxy(usuario: User?, onSettingsClick: () -> Unit) {
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = usuario?.name ?: "Usuario",
+                text = usuario?.name ?: stringResource(R.string.profile_user_default),
                 color = TextPrimary,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black
@@ -249,7 +240,7 @@ fun ProfileHeaderGalaxy(usuario: User?, onSettingsClick: () -> Unit) {
                     Text(usuario?.selectedLang?.flag ?: "🌎", fontSize = 14.sp)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = (usuario?.selectedLang?.name ?: "Curso").uppercase(),
+                        text = (usuario?.selectedLang?.name ?: stringResource(R.string.profile_course_default)).uppercase(),
                         color = NeonCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black,

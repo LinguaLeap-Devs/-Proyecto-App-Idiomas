@@ -1,6 +1,6 @@
 package com.lingualeap.feature.lecciones
 
-import android.speech.tts.TextToSpeech
+import com.lingualeap.util.TtsManager
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -20,26 +20,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import com.lingualeap.feature.autenticacion.GamificationViewModel
 import com.lingualeap.ui.components.LinguaButton
 import java.util.*
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CoralOrange   = Color(0xFFF97316)
-private val EmeraldGreen  = Color(0xFF10B981)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepasoScreen(
     authViewModel: AuthViewModel,
+    gamificationViewModel: GamificationViewModel,
     lessonsViewModel: LessonsViewModel,
     onClose: () -> Unit
 ) {
@@ -51,7 +43,7 @@ fun RepasoScreen(
     
     val listaPreguntasFallidas = remember(idsPreguntasFallidas, leccionesDisponibles) {
         val todasLasPreguntas = leccionesDisponibles.flatMap { it.questions }
-        idsPreguntasFallidas.mapNotNull { idFallido -> todasLasPreguntas.find { it.id == idFallido } }
+        idsPreguntasFallidas.mapNotNull { idFallido -> todasLasPreguntas.find { it.id == idFallido } }.shuffled()
     }
 
     var indicePreguntaActual by remember { mutableIntStateOf(0) }
@@ -61,30 +53,10 @@ fun RepasoScreen(
     
     var erroresCorregidosEnSesion by remember { mutableIntStateOf(0) }
 
-    val motorTextoAVoz = remember {
-        TextToSpeech(contexto) { _ -> }
-    }
+    val tts = TtsManager.getInstance(contexto)
 
     val pronunciarTexto = { texto: String ->
-        val segmentos = texto.split(Regex("['\"“”]")).filter { it.isNotBlank() }
-        segmentos.forEachIndexed { index, segmento ->
-            val textoEnMinuscula = segmento.lowercase()
-            val esEspanol = textoEnMinuscula.contains(Regex("[¿áéíóúñ]")) || 
-                            textoEnMinuscula.contains("como") || 
-                            textoEnMinuscula.contains("dice") || 
-                            textoEnMinuscula.contains("traduce")
-
-            motorTextoAVoz.language = if (esEspanol) Locale("es", "ES") else Locale.US
-            val modoDeCola = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            motorTextoAVoz.speak(segmento, modoDeCola, null, null)
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            motorTextoAVoz.stop()
-            motorTextoAVoz.shutdown()
-        }
+        tts.speakSmart(texto)
     }
 
     if (listaPreguntasFallidas.isEmpty() || indicePreguntaActual >= listaPreguntasFallidas.size) {
@@ -118,7 +90,7 @@ fun RepasoScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Cerrar Repaso", tint = TextPrimary)
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.repaso_close_content_desc), tint = TextPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceBg)
@@ -138,7 +110,7 @@ fun RepasoScreen(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "PROTOCOLO DE RECUPERACIÓN",
+                    text = stringResource(R.string.repaso_section_title),
                     fontSize = 11.sp,
                     color = NeonCyan,
                     fontWeight = FontWeight.Black,
@@ -146,7 +118,7 @@ fun RepasoScreen(
                 )
 
                 Text(
-                    text = "¿Recuerdas la forma correcta?",
+                    text = stringResource(R.string.repaso_question_prompt),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -184,7 +156,8 @@ fun RepasoScreen(
                 Spacer(Modifier.height(32.dp))
 
                 // --- OPCIONES ---
-                preguntaActual.options.forEach { opcion ->
+                val opcionesMezcladas = remember(preguntaActual) { preguntaActual.options.shuffled() }
+                opcionesMezcladas.forEach { opcion ->
                     val esSeleccionada = opcionSeleccionada == opcion
                     val colorBorde = when {
                         respuestaHaSidoComprobada && opcion == preguntaActual.correctAnswer -> EmeraldGreen
@@ -237,7 +210,7 @@ fun RepasoScreen(
                                 }
                                 Spacer(Modifier.width(16.dp))
                                 Text(
-                                    text = if (esRespuestaCorrecta) "¡Sincronización Exitosa!" else "Error Persistente",
+                                    text = if (esRespuestaCorrecta) stringResource(R.string.repaso_feedback_success) else stringResource(R.string.repaso_feedback_error),
                                     color = if (esRespuestaCorrecta) EmeraldGreen else Color(0xFFEF4444),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 20.sp
@@ -266,10 +239,10 @@ fun RepasoScreen(
 
                             Spacer(Modifier.height(24.dp))
                             LinguaButton(
-                                text = "CONTINUAR",
+                                text = stringResource(R.string.repaso_button_continue),
                                 onClick = {
                                     if (esRespuestaCorrecta) {
-                                        authViewModel.eliminarErrorDePregunta(preguntaActual.id)
+                                        gamificationViewModel.eliminarErrorDePregunta(preguntaActual.id)
                                         erroresCorregidosEnSesion++
                                     }
                                     indicePreguntaActual++
@@ -291,7 +264,7 @@ fun RepasoScreen(
                     ) {
                         Box(Modifier.padding(24.dp)) {
                             LinguaButton(
-                                text = "VERIFICAR",
+                                text = stringResource(R.string.repaso_button_check),
                                 onClick = {
                                     esRespuestaCorrecta = opcionSeleccionada == preguntaActual.correctAnswer
                                     respuestaHaSidoComprobada = true
@@ -334,14 +307,14 @@ fun PantallaDeExitoRepaso(erroresCorregidos: Int, onClose: () -> Unit) {
         Spacer(Modifier.height(40.dp))
         
         Text(
-            text = "REPARACIÓN COMPLETADA",
+            text = stringResource(R.string.repaso_complete_title),
             color = NeonCyan,
             fontSize = 14.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = 2.sp
         )
         Text(
-            text = "Has corregido $erroresCorregidos anomalías",
+            text = stringResource(R.string.repaso_complete_count, erroresCorregidos),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
@@ -351,7 +324,7 @@ fun PantallaDeExitoRepaso(erroresCorregidos: Int, onClose: () -> Unit) {
         
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Tu base de datos de conocimiento está ahora más estable.",
+            text = stringResource(R.string.repaso_complete_message),
             color = TextSecondary,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
@@ -361,7 +334,7 @@ fun PantallaDeExitoRepaso(erroresCorregidos: Int, onClose: () -> Unit) {
         Spacer(Modifier.weight(1f))
         
         LinguaButton(
-            text = "VOLVER A LA BASE",
+            text = stringResource(R.string.repaso_button_return),
             onClick = onClose,
             containerColor = NeonCyan,
             contentColor = DeepNavy,

@@ -45,6 +45,7 @@ data class User(
     val todayXp: Int = 0,
     val currentLeague: String = "BRONZE",
     val weeklyXp: Int = 0,
+    val monthlyXp: Int = 0,
     val unlockedBadges: List<String> = listOf(),
     val friendsIds: List<String> = listOf() // IDs de amigos para el ranking social
 )
@@ -117,11 +118,14 @@ enum class LessonLevel(val displayName: String) {
     ADVANCED          ("Avanzado (C1)")
 }
 
+enum class RankingFilter { WEEK, MONTH, ALL_TIME }
+
 sealed class AuthState {
     object Idle    : AuthState()
     object Loading : AuthState()
     data class Success(val user: User) : AuthState()
     data class Error(val message: String) : AuthState()
+    data object EmailVerificationRequired : AuthState()
 }
 
 // ── PROGRESO POR LECCIÓN ─────────────────
@@ -142,12 +146,16 @@ enum class LessonStatus(val displayName: String) {
 }
 
 // ── SISTEMA DE LIGAS ─────────────────────
-enum class League(val displayName: String, val colorHex: Long) {
-    BRONZE("Liga Bronce", 0xFFCD7F32),
-    SILVER("Liga Plata", 0xFFC0C0C0),
-    GOLD("Liga Oro", 0xFFFFD700),
-    DIAMOND("Liga Diamante", 0xFF00BCD4),
-    CHAMPION("Liga Campeón", 0xFF9C27B0)
+enum class League(val displayName: String, val colorHex: Long, val minXp: Int) {
+    BRONZE("Liga Bronce", 0xFFCD7F32, 0),
+    SILVER("Liga Plata", 0xFFC0C0C0, 200),
+    GOLD("Liga Oro", 0xFFFFD700, 500),
+    DIAMOND("Liga Diamante", 0xFF00BCD4, 1000),
+    CHAMPION("Liga Campeón", 0xFF9C27B0, 2000)
+}
+
+fun calcularLiga(totalXp: Int): String {
+    return League.entries.lastOrNull { totalXp >= it.minXp }?.name ?: "BRONZE"
 }
 
 // ── INSIGNIAS ────────────────────────────

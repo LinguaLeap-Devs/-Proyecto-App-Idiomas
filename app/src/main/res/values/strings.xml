@@ -26,4 +26,294 @@
     <string name="register_terms_agreement">Al registrarte, aceptas nuestros Términos y Condiciones</string>
     <string name="register_has_account_question">¿Ya tienes cuenta? </string>
     <string name="register_login_action">Inicia sesión</string>
+
+    <!-- Email Verification -->
+    <string name="verification_title">Verifica tu correo</string>
+    <string name="verification_message">Te enviamos un enlace de verificación.\nRevisa tu bandeja de entrada y spam.</string>
+    <string name="verification_check_prompt">¿Ya verificaste tu correo?</string>
+    <string name="verification_button">YA VERIFIQUÉ MI CORREO</string>
+    <string name="verification_resend">Reenviar correo de verificación</string>
+    <string name="verification_error_not_verified">Aún no has verificado tu correo. Revisa tu bandeja de entrada y spam.</string>
+    <string name="verification_success_resent">Correo de verificación reenviado. Revisa tu bandeja de entrada.</string>
+    <string name="login_error_unverified">Debes verificar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.</string>
+
+    <!-- Splash Screen -->
+    <string name="splash_slogan">Domina idiomas con la fuerza\nde un espartano.</string>
+    <string name="splash_logo_content_desc">Logo LinguaLeap</string>
+    <string name="splash_button_create_account">CREAR CUENTA</string>
+    <string name="splash_button_google">G  INICIAR CON GOOGLE</string>
+    <string name="splash_button_login">YA TENGO UNA CUENTA</string>
+
+    <!-- Home Screen -->
+    <string name="home_fab_ia_content_desc">Consultar IA</string>
+    <string name="home_tab_inicio">Inicio</string>
+    <string name="home_tab_repaso">Repaso</string>
+    <string name="home_tab_ranking">Ranking</string>
+    <string name="home_tab_perfil">Perfil</string>
+    <string name="home_loading">Cargando lecciones...</string>
+
+    <!-- Home Tab (VistaInicio) -->
+    <string name="home_greeting">¡Hola, %s! 👋</string>
+    <string name="home_mission">Misión: Dominar %s</string>
+    <string name="home_streak_days">🔥 %d DÍAS</string>
+    <string name="home_daily_energy_label">ENERGÍA DIARIA</string>
+    <string name="home_challenge_title">RETO DEL DÍA</string>
+    <string name="home_challenge_name">Cazador de Estrellas</string>
+    <string name="home_challenge_desc">Gana 50 XP extras hoy</string>
+    <string name="home_user_default_name">Explorador</string>
+    <string name="home_subtitle">Comienza tu viaje estelar</string>
+    <string name="home_section_etapa">ETAPA 1: PRIMEROS PASOS</string>
+
+    <!-- Review Tab -->
+    <string name="review_section_progress">TU PROGRESO</string>
+    <string name="review_title">Repaso 📖</string>
+    <string name="review_subtitle">Refuerza tu conocimiento</string>
+    <string name="review_language_chip">INGLÉS</string>
+    <string name="review_error_card_title">Repaso de Errores</string>
+    <string name="review_error_card_subtitle">Corrige tus fallos</string>
+    <string name="review_fav_card_title">Mis Favoritos</string>
+    <string name="review_fav_card_subtitle">Tus guardados</string>
+    <string name="review_section_specific">TEMAS ESPECÍFICOS</string>
+    <string name="review_stat_errors">ERRORES</string>
+    <string name="review_stat_lessons">LECCIONES</string>
+    <string name="review_stat_streak">RACHA</string>
+
+    <!-- Ranking Tab -->
+    <string name="ranking_error">Error al cargar ranking</string>
+    <string name="ranking_empty">Sin datos aún. ¡Completa lecciones para aparecer aquí!</string>
+    <string name="ranking_title">🏆 Ranking</string>
+    <string name="ranking_subtitle">Semana actual</string>
+    <string name="ranking_scope_global">🌎 Global</string>
+    <string name="ranking_scope_friends">👥 Mis Amigos</string>
+    <string name="ranking_filter_week">Esta semana</string>
+    <string name="ranking_filter_month">Este mes</string>
+    <string name="ranking_filter_all">Histórico</string>
+    <string name="ranking_you_badge">TÚ</string>
+    <string name="ranking_you_text">· Tú</string>
+    <string name="ranking_invite_placeholder">Invita a un amigo</string>
+    <string name="ranking_motivation_1_title">¡Vas en primer lugar! 🎯</string>
+    <string name="ranking_motivation_1_sub">Mantén tu racha para conservar el #1 esta semana.</string>
+    <string name="ranking_motivation_2_title">¡Estás en el podio! 🏆</string>
+    <string name="ranking_motivation_2_sub">¡Sigue así para alcanzar el primer puesto!</string>
+    <string name="ranking_motivation_3_title">¡Sigue practicando! ⚡</string>
+    <string name="ranking_motivation_3_sub">Estás en el puesto #%d. ¡Tú puedes subir más!</string>
+    <string name="ranking_search_title">Buscar amigos</string>
+    <string name="ranking_search_placeholder">Escribe un nombre...</string>
+    <string name="ranking_search_empty">No se encontraron usuarios</string>
+    <string name="ranking_search_added">Añadido</string>
+    <string name="ranking_search_add">Añadir</string>
+    <string name="ranking_dialog_close">Cerrar</string>
+
+    <!-- Friend Profile Dialog -->
+    <string name="friend_stat_total_xp">Total XP</string>
+    <string name="friend_stat_weekly">Semanal</string>
+    <string name="friend_stat_streak">Racha</string>
+    <string name="friend_stat_lessons">Lecciones</string>
+    <string name="friend_stat_member">Miembro</string>
+    <string name="friend_stat_friends">Amigos</string>
+    <string name="friend_section_badges">INSIGNIAS</string>
+    <string name="friend_button_close">Cerrar</string>
+
+    <!-- Chest Screen -->
+    <string name="chest_close_content_desc">Cerrar</string>
+    <string name="chest_title">¡HAS ENCONTRADO UN COFRE!</string>
+    <string name="chest_open_button">ABRIR COFRE</string>
+    <string name="chest_reward_title">¡RECOMPENSA GALÁCTICA!</string>
+    <string name="chest_reward_text">Has ganado +%d XP</string>
+    <string name="chest_claim_button">RECLAMAR XP</string>
+
+    <!-- Profile Screen -->
+    <string name="profile_section_stats">ESTADÍSTICAS</string>
+    <string name="profile_stat_streak">Racha</string>
+    <string name="profile_stat_total_xp">XP Total</string>
+    <string name="profile_stat_lessons">Lecciones</string>
+    <string name="profile_section_badges">MIS INSIGNIAS</string>
+    <string name="profile_badge_fire_name">Racha de fuego</string>
+    <string name="profile_badge_fire_desc">2 días seguidos</string>
+    <string name="profile_badge_goal_name">Meta superada</string>
+    <string name="profile_badge_goal_desc">Completa tu meta diaria</string>
+    <string name="profile_badge_master_name">Maestro Lecciones</string>
+    <string name="profile_badge_master_desc">Completa 10 lecciones</string>
+    <string name="profile_button_logout">Cerrar Sesión</string>
+    <string name="profile_member_since">Miembro estelar</string>
+    <string name="profile_user_default">Usuario</string>
+    <string name="profile_member_date">Miembro desde %s</string>
+    <string name="profile_course_default">Curso</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_back_content_desc">Volver</string>
+    <string name="settings_logout_title">Cerrar Sesión</string>
+    <string name="settings_logout_message">¿Estás seguro de que quieres abandonar la base?</string>
+    <string name="settings_logout_confirm">Cerrar Sesión</string>
+    <string name="settings_cancel">Cancelar</string>
+    <string name="settings_edit_title">Editar Perfil</string>
+    <string name="settings_edit_name_label">Nombre Completo</string>
+    <string name="settings_edit_save">Guardar</string>
+    <string name="settings_password_title">Cambiar Contraseña</string>
+    <string name="settings_password_label">Nueva Contraseña</string>
+    <string name="settings_password_update">Actualizar</string>
+    <string name="settings_daily_title">Meta Diaria de XP</string>
+    <string name="settings_daily_close">Cerrar</string>
+    <string name="settings_section_account">Cuenta</string>
+    <string name="settings_account_user_title">Usuario</string>
+    <string name="settings_account_user_sub">Nombre no definido</string>
+    <string name="settings_account_email_title">Email</string>
+    <string name="settings_account_email_sub">Email no definido</string>
+    <string name="settings_account_password_title">Cambiar Contraseña</string>
+    <string name="settings_section_notifications">Notificaciones</string>
+    <string name="settings_notif_app">Notificaciones Fuera de la App</string>
+    <string name="settings_notif_streak">Notificaciones de Rachas</string>
+    <string name="settings_notif_sounds">Sonidos en la App</string>
+    <string name="settings_notif_email">Notificaciones de Gmail</string>
+    <string name="settings_section_ai">Configuración de IA</string>
+    <string name="settings_ai_text_size">Tamaño del texto</string>
+    <string name="settings_ai_ideas">Ideas de Chat IA</string>
+    <string name="settings_section_learning">Aprendizaje y Estilo</string>
+    <string name="settings_learning_language">Idioma a aprender</string>
+    <string name="settings_learning_language_sub">No seleccionado</string>
+    <string name="settings_learning_goals">Metas de Aprendizaje</string>
+    <string name="settings_learning_dark_mode">Modo Oscuro</string>
+    <string name="settings_section_support">Soporte</string>
+    <string name="settings_support_help">Ayuda / FAQ</string>
+    <string name="settings_support_terms">Términos y Condiciones</string>
+    <string name="settings_section_danger">Zona de Peligro</string>
+    <string name="settings_danger_logout">Cerrar Sesión</string>
+    <string name="settings_logo_content_desc">Logo</string>
+    <string name="settings_version">VERSIÓN 1.0.0</string>
+
+    <!-- Lesson Screen -->
+    <string name="lesson_question_counter">PREGUNTA %d DE %d</string>
+    <string name="lesson_feedback_correct">¡Misión Cumplida!</string>
+    <string name="lesson_feedback_wrong">Anomalía detectada</string>
+    <string name="lesson_correct_answer">La respuesta correcta era:</string>
+    <string name="lesson_analyze_ai">Analizar con IA</string>
+    <string name="lesson_button_continue">CONTINUAR</string>
+    <string name="lesson_button_check">COMPROBAR</string>
+    <string name="lesson_complete_title">¡EXPLORACIÓN COMPLETADA!</string>
+    <string name="lesson_complete_message">Has conquistado esta lección</string>
+    <string name="lesson_reward_label">RECOMPENSA</string>
+    <string name="lesson_button_return">VOLVER A LA BASE</string>
+    <string name="lesson_empty_title">Lección no disponible</string>
+    <string name="lesson_empty_message">Las lecciones aún están cargando. Intenta de nuevo en unos segundos.</string>
+    <string name="lesson_button_back">VOLVER</string>
+
+    <!-- Repaso Screen -->
+    <string name="repaso_close_content_desc">Cerrar Repaso</string>
+    <string name="repaso_section_title">PROTOCOLO DE RECUPERACIÓN</string>
+    <string name="repaso_question_prompt">¿Recuerdas la forma correcta?</string>
+    <string name="repaso_feedback_success">¡Sincronización Exitosa!</string>
+    <string name="repaso_feedback_error">Error Persistente</string>
+    <string name="repaso_button_continue">CONTINUAR</string>
+    <string name="repaso_button_check">VERIFICAR</string>
+    <string name="repaso_complete_title">REPARACIÓN COMPLETADA</string>
+    <string name="repaso_complete_count">Has corregido %d anomalías</string>
+    <string name="repaso_complete_message">Tu base de datos de conocimiento está ahora más estable.</string>
+    <string name="repaso_button_return">VOLVER A LA BASE</string>
+
+    <!-- Quiz Screen -->
+    <string name="quiz_welcome_title">Nivelación Inteligente</string>
+    <string name="quiz_welcome_desc">Nuestra IA analizará tu escritura para asignarte el material que mejor se adapte a tu nivel actual.</string>
+    <string name="quiz_welcome_button">EMPEZAR ANÁLISIS</string>
+    <string name="quiz_write_title">Escribe en Inglés</string>
+    <string name="quiz_write_hint">Preséntate brevemente (nombre, gustos, metas…)</string>
+    <string name="quiz_write_placeholder">Escribe aquí…</string>
+    <string name="quiz_evaluate_button">EVALUAR NIVEL</string>
+    <string name="quiz_loading">Procesando en la nube…</string>
+    <string name="quiz_loading_detail">Analizando gramática y vocabulario</string>
+    <string name="quiz_result_title">¡Análisis Completado!</string>
+    <string name="quiz_result_label">NIVEL DETECTADO</string>
+    <string name="quiz_result_default">B1 Intermedio</string>
+    <string name="quiz_continue_button">CONTINUAR</string>
+
+    <!-- Glossary Screen -->
+    <string name="glossary_auto_play_content_desc">Auto Play</string>
+    <string name="glossary_flashcards_content_desc">Modo Flashcards</string>
+    <string name="glossary_search_placeholder">Buscar palabra o traducción…</string>
+    <string name="glossary_empty">No hay resultados</string>
+    <string name="glossary_practice_content_desc">Practicar</string>
+    <string name="glossary_pronunciation_success">¡Excelente pronunciación! ✨</string>
+    <string name="glossary_pronunciation_error">Entendí: \"%s\". ¡Inténtalo de nuevo!</string>
+    <string name="glossary_voice_unavailable">Reconocimiento de voz no disponible</string>
+
+    <!-- Favorites Screen -->
+    <string name="favorites_title">Mis Favoritos</string>
+    <string name="favorites_practice_content_desc">Practicar</string>
+    <string name="favorites_empty">Aún no tienes palabras favoritas</string>
+    <string name="favorites_practice_button">PRACTICAR ESTAS PALABRAS</string>
+
+    <!-- Flashcards Screen -->
+    <string name="flashcards_pronunciation_success">¡Pronunciación Perfecta! 🌟</string>
+    <string name="flashcards_pronunciation_error">Dijiste: \"%s\". Intenta de nuevo.</string>
+    <string name="flashcards_voice_unavailable">Voz no disponible</string>
+    <string name="flashcards_empty">No hay palabras en esta categoría</string>
+    <string name="flashcards_progress">%d de %d</string>
+    <string name="flashcards_label_english">Inglés</string>
+    <string name="flashcards_hint">Toca para ver la respuesta</string>
+    <string name="flashcards_label_spanish">Español</string>
+    <string name="flashcards_button_prev">Anterior</string>
+    <string name="flashcards_button_next">Siguiente</string>
+    <string name="flashcards_button_exam">¡Hacer Examen!</string>
+    <string name="flashcards_quiz_question">¿Cómo se traduce?</string>
+    <string name="flashcards_quiz_complete">¡Examen Completado!</string>
+    <string name="flashcards_quiz_score">Has acertado %d de %d palabras.</string>
+    <string name="flashcards_button_back">VOLVER AL GLOSARIO</string>
+
+    <!-- Onboarding Screen -->
+    <string name="onboarding_native_lang">Español</string>
+    <string name="onboarding_level_a1">Principiante (A1)</string>
+    <string name="onboarding_level_a2">Elemental (A2)</string>
+    <string name="onboarding_level_b1">Intermedio (B1)</string>
+    <string name="onboarding_level_b2">Intermedio Alto (B2)</string>
+    <string name="onboarding_level_c1">Avanzado (C1)</string>
+    <string name="onboarding_country_title">Mi País/Región</string>
+    <string name="onboarding_country_desc_1">Nacionalidad legal, no residencia. </string>
+    <string name="onboarding_country_desc_2">Una vez seleccionada, no se puede modificar.</string>
+    <string name="onboarding_continue_button">CONTINUAR</string>
+    <string name="onboarding_region_title">Mi Región</string>
+    <string name="onboarding_region_desc">Selecciona tu ubicación actual.</string>
+    <string name="onboarding_language_title">Quiero aprender</string>
+    <string name="onboarding_level_title">Mi Nivel</string>
+    <string name="onboarding_level_desc">La IA ha sugerido un nivel para ti, pero puedes ajustarlo si lo prefieres.</string>
+    <string name="onboarding_personal_title">Sobre mí</string>
+    <string name="onboarding_birth_label">Fecha de nacimiento</string>
+    <string name="onboarding_birth_placeholder">DD/MM/AAAA</string>
+    <string name="onboarding_finish_button">FINALIZAR</string>
+
+    <!-- Terms Screen -->
+    <string name="terms_title">Términos y Condiciones</string>
+    <string name="terms_back_content_desc">Volver</string>
+    <string name="terms_updated">Última actualización: Noviembre 2024</string>
+    <string name="terms_section_1_title">1. Uso de la Plataforma</string>
+    <string name="terms_section_1_body">LinguaLeap otorga una licencia personal e intransferible para aprender idiomas mediante IA y gamificación.</string>
+    <string name="terms_section_2_title">2. Privacidad de Datos</string>
+    <string name="terms_section_2_body">Utilizamos Firebase para proteger tu información. Tu progreso se sincroniza en la nube para que no pierdas tus rachas.</string>
+    <string name="terms_section_3_title">3. Tutoría por IA</string>
+    <string name="terms_section_3_body">Nuestro Tutor IA utiliza modelos avanzados. Aunque es muy preciso, recomendamos contrastar conceptos complejos con fuentes oficiales.</string>
+    <string name="terms_section_4_title">4. Propiedad Intelectual</string>
+    <string name="terms_section_4_body">Los algoritmos de aprendizaje y el contenido de las lecciones están protegidos por derechos de autor.</string>
+
+    <!-- Language Selection Screen -->
+    <string name="lang_select_title">Idioma de la App</string>
+    <string name="lang_select_back_content_desc">Volver</string>
+    <string name="lang_select_desc">Selecciona el idioma en el que deseas ver la interfaz de la aplicación.</string>
+    <string name="lang_select_save">GUARDAR CAMBIOS</string>
+
+    <!-- AI Consultation Panel -->
+    <string name="ai_panel_title">Consultas rápidas con IA</string>
+    <string name="ai_panel_subtitle">Resuelve tus dudas al instante.</string>
+    <string name="ai_panel_placeholder">Ej: ¿Cómo se dice \'reunión\'?</string>
+    <string name="ai_panel_send_content_desc">Enviar</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_id">canal_racha_lingualeap</string>
+    <string name="notif_channel_name">Recordatorios de Racha</string>
+    <string name="notif_channel_desc">Notificaciones para mantener tu racha diaria activa</string>
+    <string name="notif_streak_title">¡Tu racha de %d días corre peligro! 🔥</string>
+    <string name="notif_streak_body">No dejes que se apague. Haz una lección de 5 minutos ahora.</string>
+
+    <!-- Database Sync -->
+    <string name="sync_start">Sincronizando ruta completa (v92)…</string>
+    <string name="sync_success">✅ Ruta de aprendizaje v92 cargada</string>
+    <string name="sync_error">❌ Error al actualizar ruta</string>
 </resources>

@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,8 +36,7 @@ import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.ui.theme.LinguaColors
 import kotlinx.coroutines.delay
 
-private const val APP_NAME   = "LinguaLeap"
-private const val APP_SLOGAN = "Domina idiomas con la fuerza\nde un espartano."
+
 
 @Suppress("DEPRECATION")
 @Composable
@@ -115,7 +115,7 @@ fun SplashScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.logo_principal),
-                contentDescription = "Logo LinguaLeap",
+                contentDescription = stringResource(R.string.splash_logo_content_desc),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
@@ -130,7 +130,7 @@ fun SplashScreen(
             enter   = fadeIn() + slideInVertically()
         ) {
             Text(
-                text       = APP_NAME,
+                text       = stringResource(R.string.app_name),
                 style      = MaterialTheme.typography.displayLarge,
                 fontSize   = 44.sp, // Ajuste manual para el impacto visual de la Splash
                 fontWeight = FontWeight.Black,
@@ -146,7 +146,7 @@ fun SplashScreen(
             enter   = fadeIn(animationSpec = tween(delayMillis = 150)) + slideInVertically()
         ) {
             Text(
-                text      = APP_SLOGAN,
+                text      = stringResource(R.string.splash_slogan),
                 style     = MaterialTheme.typography.bodyLarge,
                 color     = Color.White.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center,
@@ -175,7 +175,7 @@ fun SplashScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 LinguaButton(
-                    text    = "CREAR CUENTA",
+                    text    = stringResource(R.string.splash_button_create_account),
                     onClick = onNavigateToRegister,
                     containerColor = Color.White, 
                     contentColor = LinguaColors.PrimaryDark, // Texto azul para que se vea
@@ -185,7 +185,7 @@ fun SplashScreen(
                 Spacer(Modifier.height(16.dp))
 
                 LinguaButton(
-                    text    = "G  INICIAR CON GOOGLE",
+                    text    = stringResource(R.string.splash_button_google),
                     onClick = { launcher.launch(googleSignInClient.signInIntent) },
                     containerColor = Color.White,
                     contentColor = Color.DarkGray,
@@ -199,7 +199,7 @@ fun SplashScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text       = "YA TENGO UNA CUENTA",
+                        text       = stringResource(R.string.splash_button_login),
                         color      = Color.White,
                         style      = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Black,

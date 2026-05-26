@@ -22,18 +22,9 @@ import androidx.compose.ui.unit.*
 import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.ui.components.LinguaTextField
 import com.lingualeap.feature.iaconsultas.AIViewModel
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val EmeraldGreen  = Color(0xFF10B981)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 @Composable
 fun QuizScreen(
@@ -87,7 +78,7 @@ fun QuizScreen(
                     Spacer(Modifier.height(32.dp))
                     
                     Text(
-                        "Nivelación Inteligente", 
+                        stringResource(R.string.quiz_welcome_title), 
                         fontSize = 28.sp, 
                         fontWeight = FontWeight.Black, 
                         color = TextPrimary,
@@ -97,7 +88,7 @@ fun QuizScreen(
                     Spacer(Modifier.height(16.dp))
                     
                     Text(
-                        "Nuestra IA analizará tu escritura para asignarte el material que mejor se adapte a tu nivel actual.",
+                        stringResource(R.string.quiz_welcome_desc),
                         textAlign = TextAlign.Center, 
                         color = TextSecondary,
                         lineHeight = 22.sp
@@ -106,7 +97,7 @@ fun QuizScreen(
                     Spacer(Modifier.height(48.dp))
                     
                     LinguaButton(
-                        text = "EMPEZAR ANÁLISIS", 
+                        text = stringResource(R.string.quiz_welcome_button), 
                         onClick = { step = 1 }, 
                         containerColor = NeonCyan,
                         contentColor = DeepNavy,
@@ -117,13 +108,13 @@ fun QuizScreen(
                 1 -> {
                     // ENTRADA DE TEXTO
                     Text(
-                        "Escribe en Inglés", 
+                        stringResource(R.string.quiz_write_title), 
                         fontSize = 22.sp, 
                         fontWeight = FontWeight.Black,
                         color = TextPrimary
                     )
                     Text(
-                        "Preséntate brevemente (nombre, gustos, metas...)", 
+                        stringResource(R.string.quiz_write_hint), 
                         fontSize = 13.sp, 
                         color = TextSecondary,
                         modifier = Modifier.padding(top = 4.dp)
@@ -141,7 +132,7 @@ fun QuizScreen(
                             OutlinedTextField(
                                 value = userText,
                                 onValueChange = { userText = it },
-                                placeholder = { Text("Escribe aquí...", color = TextSecondary.copy(alpha = 0.5f)) },
+                                placeholder = { Text(stringResource(R.string.quiz_write_placeholder), color = TextSecondary.copy(alpha = 0.5f)) },
                                 modifier = Modifier.fillMaxWidth().height(180.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = Color.Transparent,
@@ -166,7 +157,7 @@ fun QuizScreen(
                     Spacer(Modifier.height(32.dp))
 
                     LinguaButton(
-                        text = "EVALUAR NIVEL",
+                        text = stringResource(R.string.quiz_evaluate_button),
                         onClick = { 
                             aiViewModel.evaluarNivel(userText)
                             step = 2 
@@ -187,13 +178,13 @@ fun QuizScreen(
                         }
                         Spacer(Modifier.height(32.dp))
                         Text(
-                            "Procesando en la nube...", 
+                            stringResource(R.string.quiz_loading), 
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
                         Text(
-                            "Analizando gramática y vocabulario", 
+                            stringResource(R.string.quiz_loading_detail), 
                             color = TextSecondary,
                             fontSize = 14.sp
                         )
@@ -203,7 +194,7 @@ fun QuizScreen(
                         Spacer(Modifier.height(24.dp))
                         
                         Text(
-                            "¡Análisis Completado!", 
+                            stringResource(R.string.quiz_result_title), 
                             fontSize = 26.sp, 
                             fontWeight = FontWeight.Black,
                             color = TextPrimary
@@ -221,9 +212,9 @@ fun QuizScreen(
                                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 20.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("NIVEL DETECTADO", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                Text(stringResource(R.string.quiz_result_label), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 Text(
-                                    text = aiLevel ?: "B1 Intermedio",
+                                    text = aiLevel ?: stringResource(R.string.quiz_result_default),
                                     fontSize = 28.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = NeonCyan
@@ -251,7 +242,7 @@ fun QuizScreen(
                         Spacer(Modifier.height(48.dp))
                         
                         LinguaButton(
-                            text = "CONTINUAR", 
+                            text = stringResource(R.string.quiz_continue_button), 
                             onClick = onQuizComplete, 
                             containerColor = EmeraldGreen,
                             modifier = Modifier.fillMaxWidth().height(60.dp)

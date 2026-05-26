@@ -5,23 +5,21 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import com.lingualeap.data.ThemeManager
-import com.lingualeap.data.model.AppData
 import com.lingualeap.data.model.AuthState
 import com.lingualeap.data.model.Language
 import com.lingualeap.data.model.User
+import com.lingualeap.data.model.calcularLiga
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -41,17 +39,30 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _cargandoOnboarding = MutableStateFlow(false)
     val cargandoOnboarding: StateFlow<Boolean> = _cargandoOnboarding.asStateFlow()
 
-    private val _rankingUsuarios = MutableStateFlow<List<User>>(emptyList())
-    val rankingUsuarios: StateFlow<List<User>> = _rankingUsuarios.asStateFlow()
+    // Datos pendientes para registro con verificación de email
+    private var _nombrePendiente = ""
+    private var _correoPendiente = ""
 
-    private val _rankingAmigos = MutableStateFlow<List<User>>(emptyList())
-    val rankingAmigos: StateFlow<List<User>> = _rankingAmigos.asStateFlow()
-
-    private val _resultadosBusqueda = MutableStateFlow<List<User>>(emptyList())
-    val resultadosBusqueda: StateFlow<List<User>> = _resultadosBusqueda.asStateFlow()
+    // Exposed for GamificationViewModel callback
+    fun actualizarUsuario(user: User) {
+        _usuarioActual.value = user
+    }
 
     init {
-        auth.currentUser?.let { cargarPerfilUsuario(it.uid) }
+        auth.currentUser?.let { user ->
+            if (user.isEmailVerified) {
+                cargarPerfilUsuario(user.uid)
+            } else {
+                viewModelScope.launch {
+                    user.reload().await()
+                    if (user.isEmailVerified) {
+                        cargarPerfilUsuario(user.uid)
+                    } else {
+                        _estadoAuth.value = AuthState.EmailVerificationRequired
+                    }
+                }
+            }
+        }
     }
 
     // --- AUTENTICACIÓN ---
@@ -61,9 +72,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _estadoAuth.value = AuthState.Loading
             try {
                 val result = auth.signInWithEmailAndPassword(correo, contrasena).await()
-                result.user?.let { cargarPerfilUsuario(it.uid) }
+                result.user?.let { user ->
+                    user.reload().await()
+                    if (!user.isEmailVerified) {
+                        _estadoAuth.value = AuthState.Error("EMAIL:Debes verificar tu correo antes de iniciar sesión.")
+                        return@launch
+                    }
+                    cargarPerfilUsuario(user.uid)
+                }
             } catch (e: Exception) {
-                _estadoAuth.value = AuthState.Error("Credenciales incorrectas.")
+                _estadoAuth.value = AuthState.Error("GENERAL:Credenciales incorrectas.")
             }
         }
     }
@@ -73,19 +91,65 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _estadoAuth.value = AuthState.Loading
             try {
                 val result = auth.createUserWithEmailAndPassword(correo, contrasena).await()
-                val uid = result.user?.uid ?: ""
-                val nuevoUsuario = User(
-                    id = uid,
-                    name = nombre.trim(),
-                    email = correo.trim(),
-                    avatarInitials = nombre.trim().take(2).uppercase(),
-                    memberSince = System.currentTimeMillis()
-                )
-                db.collection("users").document(uid).set(nuevoUsuario).await()
-                _usuarioActual.value = nuevoUsuario
-                _estadoAuth.value = AuthState.Success(nuevoUsuario)
+                result.user?.let { user ->
+                    user.sendEmailVerification().await()
+                    _nombrePendiente = nombre.trim()
+                    _correoPendiente = correo.trim()
+                    _estadoAuth.value = AuthState.EmailVerificationRequired
+                }
+            } catch (e: FirebaseAuthUserCollisionException) {
+                _estadoAuth.value = AuthState.Error("EMAIL:Este correo ya está registrado.")
+            } catch (e: FirebaseAuthInvalidCredentialsException) {
+                _estadoAuth.value = AuthState.Error("EMAIL:Correo electrónico inválido.")
             } catch (e: Exception) {
-                _estadoAuth.value = AuthState.Error(e.localizedMessage ?: "Error al registrar")
+                val msg = e.localizedMessage ?: ""
+                val prefijo = when {
+                    msg.contains("email", ignoreCase = true) || msg.contains("mail", ignoreCase = true) -> "EMAIL:"
+                    msg.contains("password", ignoreCase = true) || msg.contains("contraseña", ignoreCase = true) -> "PASSWORD:"
+                    else -> "GENERAL:"
+                }
+                _estadoAuth.value = AuthState.Error("$prefijo$msg")
+            }
+        }
+    }
+
+    fun verificarCorreo() {
+        viewModelScope.launch {
+            _estadoAuth.value = AuthState.Loading
+            try {
+                val user = auth.currentUser ?: run {
+                    _estadoAuth.value = AuthState.Error("GENERAL:No se encontró la sesión. Vuelve a registrarte.")
+                    return@launch
+                }
+                user.reload().await()
+                if (user.isEmailVerified) {
+                    val uid = user.uid
+                    val nuevoUsuario = User(
+                        id = uid,
+                        name = _nombrePendiente,
+                        email = _correoPendiente,
+                        avatarInitials = _nombrePendiente.take(2).uppercase(),
+                        memberSince = System.currentTimeMillis()
+                    )
+                    db.collection("users").document(uid).set(nuevoUsuario).await()
+                    _usuarioActual.value = nuevoUsuario
+                    _estadoAuth.value = AuthState.Success(nuevoUsuario)
+                } else {
+                    _estadoAuth.value = AuthState.Error("GENERAL:Aún no has verificado tu correo.")
+                }
+            } catch (e: Exception) {
+                _estadoAuth.value = AuthState.Error("GENERAL:Error al verificar: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun reenviarVerificacion() {
+        viewModelScope.launch {
+            try {
+                auth.currentUser?.sendEmailVerification()?.await()
+                _estadoAuth.value = AuthState.Error("GENERAL:Correo de verificación reenviado.")
+            } catch (e: Exception) {
+                _estadoAuth.value = AuthState.Error("GENERAL:Error al reenviar: ${e.localizedMessage}")
             }
         }
     }
@@ -98,7 +162,22 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 val result = auth.signInWithCredential(credential).await()
                 result.user?.let { cargarPerfilUsuario(it.uid) }
             } catch (e: Exception) {
-                _estadoAuth.value = AuthState.Error("Error con Google")
+                _estadoAuth.value = AuthState.Error("GENERAL:Error con Google")
+            }
+        }
+    }
+
+    fun enviarRestablecerContrasena(correo: String) {
+        if (correo.isBlank()) {
+            _estadoAuth.value = AuthState.Error("EMAIL:Ingresa tu correo primero")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                auth.sendPasswordResetEmail(correo).await()
+                _estadoAuth.value = AuthState.Error("GENERAL:Correo de restablecimiento enviado.")
+            } catch (e: Exception) {
+                _estadoAuth.value = AuthState.Error("GENERAL:Error al enviar: ${e.localizedMessage}")
             }
         }
     }
@@ -107,6 +186,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         auth.signOut()
         _usuarioActual.value = null
         _estadoAuth.value = AuthState.Idle
+        _nombrePendiente = ""
+        _correoPendiente = ""
     }
 
     fun limpiarError() {
@@ -124,14 +205,72 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val doc = db.collection("users").document(uid).get().await()
                 val user = doc.toObject(User::class.java)
-                user?.let {
-                    _usuarioActual.value = it
-                    _estadoAuth.value = AuthState.Success(it)
-                    themeManager.saveDarkMode(it.darkModeEnabled)
-                    cargarRanking()
-                    cargarRankingAmigos()
+                if (user != null) {
+                    val ahora = Calendar.getInstance()
+                    val ultimaLeccion = Calendar.getInstance().apply { timeInMillis = user.fechaUltimaLeccion }
+                    val updates = mutableMapOf<String, Any>()
+
+                    if (user.fechaUltimaLeccion > 0 &&
+                        ahora.get(Calendar.DAY_OF_YEAR) != ultimaLeccion.get(Calendar.DAY_OF_YEAR)) {
+                        updates["todayXp"] = 0
+                    }
+
+                    if (user.fechaUltimaLeccion > 0 &&
+                        ahora.get(Calendar.WEEK_OF_YEAR) != ultimaLeccion.get(Calendar.WEEK_OF_YEAR)) {
+                        updates["weeklyXp"] = 0
+                        updates["monthlyXp"] = 0
+                    }
+
+                    val ligaCorrecta = calcularLiga(user.totalXp)
+                    if (ligaCorrecta != user.currentLeague) {
+                        updates["currentLeague"] = ligaCorrecta
+                    }
+
+                    if (updates.isNotEmpty()) {
+                        db.collection("users").document(uid).update(updates).await()
+                    }
+
+                    val userFinal = if (updates.isNotEmpty()) {
+                        doc.toObject(User::class.java)?.let {
+                            var u = it
+                            updates.forEach { (k, v) ->
+                                when (k) {
+                                    "todayXp" -> u = u.copy(todayXp = (v as Long).toInt())
+                                    "weeklyXp" -> u = u.copy(weeklyXp = (v as Long).toInt())
+                                    "monthlyXp" -> u = u.copy(monthlyXp = (v as Long).toInt())
+                                    "currentLeague" -> u = u.copy(currentLeague = v as String)
+                                }
+                            }
+                            u
+                        } ?: user
+                    } else user
+
+                    _usuarioActual.value = userFinal
+                    _estadoAuth.value = AuthState.Success(userFinal)
+                    themeManager.saveDarkMode(userFinal.darkModeEnabled)
+                } else {
+                    val fbUser = auth.currentUser
+                    if (fbUser != null && fbUser.isEmailVerified) {
+                        val email = fbUser.email ?: ""
+                        val nombre = email.substringBefore("@")
+                        val nuevoUsuario = User(
+                            id = uid,
+                            name = nombre,
+                            email = email,
+                            avatarInitials = nombre.take(2).uppercase(),
+                            memberSince = System.currentTimeMillis()
+                        )
+                        db.collection("users").document(uid).set(nuevoUsuario).await()
+                        _usuarioActual.value = nuevoUsuario
+                        _estadoAuth.value = AuthState.Success(nuevoUsuario)
+                    } else {
+                        _estadoAuth.value = AuthState.EmailVerificationRequired
+                    }
                 }
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error perfil", e) }
+            } catch (e: Exception) {
+                Log.e("AuthViewModel", "Error perfil", e)
+                _estadoAuth.value = AuthState.Error("GENERAL:Error de conexión. Verifica tu internet.")
+            }
         }
     }
 
@@ -142,7 +281,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun cambiarContrasena(nueva: String) {
         viewModelScope.launch {
             try { auth.currentUser?.updatePassword(nueva)?.await() }
-            catch (e: Exception) { _estadoAuth.value = AuthState.Error("Error al cambiar contraseña") }
+            catch (e: Exception) { _estadoAuth.value = AuthState.Error("GENERAL:Error al cambiar contraseña") }
         }
     }
 
@@ -179,116 +318,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 db.collection("users").document(usuario.id).update(campo, valor).await()
                 _usuarioActual.value = usuario.localUpdate()
             } catch (e: Exception) { Log.e("AuthViewModel", "Error $campo", e) }
-        }
-    }
-
-    // --- GAMIFICACIÓN Y ESTUDIO ---
-
-    fun marcarLeccionCompletada(lessonId: Int, xp: Int) {
-        val usuario = _usuarioActual.value ?: return
-        viewModelScope.launch {
-            try {
-                val userRef = db.collection("users").document(usuario.id)
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(userRef)
-                    val total = (snapshot.getLong("totalXp") ?: 0L) + xp
-                    transaction.update(userRef, "completedLessons", FieldValue.arrayUnion(lessonId))
-                    transaction.update(userRef, "totalXp", total)
-                    transaction.update(userRef, "todayXp", (snapshot.getLong("todayXp") ?: 0L) + xp)
-                    transaction.update(userRef, "weeklyXp", (snapshot.getLong("weeklyXp") ?: 0L) + xp)
-                }.await()
-                actualizarRachaTrasActividad(usuario)
-                cargarPerfilUsuario(usuario.id)
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error progreso", e) }
-        }
-    }
-
-    private suspend fun actualizarRachaTrasActividad(usuario: User) {
-        val ahora = System.currentTimeMillis()
-        val hoy = Calendar.getInstance()
-        val ultima = Calendar.getInstance().apply { timeInMillis = usuario.fechaUltimaLeccion }
-        
-        if (usuario.fechaUltimaLeccion == 0L || hoy.get(Calendar.DAY_OF_YEAR) != ultima.get(Calendar.DAY_OF_YEAR)) {
-            val diff = if (usuario.fechaUltimaLeccion == 0L) 0L else TimeUnit.MILLISECONDS.toDays(ahora - usuario.fechaUltimaLeccion)
-            val nuevaRacha = if (diff <= 1) usuario.streakDays + 1 else 1
-            
-            db.collection("users").document(usuario.id).update(mapOf(
-                "streakDays" to nuevaRacha,
-                "fechaUltimaLeccion" to ahora,
-                "activityHistory" to FieldValue.arrayUnion(ahora)
-            )).await()
-        }
-    }
-
-    fun registrarErrorEnPregunta(id: Int) {
-        val usuario = _usuarioActual.value ?: return
-        viewModelScope.launch {
-            db.collection("users").document(usuario.id).update("wrongQuestionsIds", FieldValue.arrayUnion(id)).await()
-            _usuarioActual.value = usuario.copy(wrongQuestionsIds = usuario.wrongQuestionsIds + id)
-        }
-    }
-
-    fun eliminarErrorDePregunta(id: Int) {
-        val usuario = _usuarioActual.value ?: return
-        viewModelScope.launch {
-            db.collection("users").document(usuario.id).update("wrongQuestionsIds", FieldValue.arrayRemove(id)).await()
-            _usuarioActual.value = usuario.copy(wrongQuestionsIds = usuario.wrongQuestionsIds - id)
-        }
-    }
-
-    fun toggleFavoriteWord(word: String) {
-        val usuario = _usuarioActual.value ?: return
-        val isFavorite = usuario.favoriteWordsIds.contains(word)
-        viewModelScope.launch {
-            val op = if (isFavorite) FieldValue.arrayRemove(word) else FieldValue.arrayUnion(word)
-            db.collection("users").document(usuario.id).update("favoriteWordsIds", op).await()
-            val nuevaLista = if (isFavorite) usuario.favoriteWordsIds - word else usuario.favoriteWordsIds + word
-            _usuarioActual.value = usuario.copy(favoriteWordsIds = nuevaLista)
-        }
-    }
-
-    // --- RANKING Y SOCIAL ---
-
-    fun cargarRanking() {
-        viewModelScope.launch {
-            try {
-                val snap = db.collection("users").orderBy("totalXp", Query.Direction.DESCENDING).limit(20).get().await()
-                _rankingUsuarios.value = snap.toObjects(User::class.java)
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error ranking", e) }
-        }
-    }
-
-    fun cargarRankingAmigos() {
-        val u = _usuarioActual.value ?: return
-        viewModelScope.launch {
-            try {
-                val ids = (u.friendsIds + u.id).take(25)
-                val snap = db.collection("users").whereIn("id", ids).get().await()
-                _rankingAmigos.value = snap.toObjects(User::class.java).sortedByDescending { it.totalXp }
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error amigos", e) }
-        }
-    }
-
-    fun buscarUsuarios(query: String) {
-        if (query.isBlank()) { _resultadosBusqueda.value = emptyList(); return }
-        viewModelScope.launch {
-            try {
-                val snap = db.collection("users").orderBy("name").startAt(query).endAt(query + "\uf8ff").limit(10).get().await()
-                _resultadosBusqueda.value = snap.toObjects(User::class.java).filter { it.id != _usuarioActual.value?.id }
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error búsqueda", e) }
-        }
-    }
-
-    fun limpiarBusqueda() { _resultadosBusqueda.value = emptyList() }
-
-    fun agregarAmigo(amigoId: String) {
-        val u = _usuarioActual.value ?: return
-        viewModelScope.launch {
-            try {
-                db.collection("users").document(u.id).update("friendsIds", FieldValue.arrayUnion(amigoId)).await()
-                _usuarioActual.value = u.copy(friendsIds = u.friendsIds + amigoId)
-                cargarRankingAmigos()
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error amigo", e) }
         }
     }
 
@@ -329,7 +358,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 _onboardingFinalizado.value = true
             } catch (e: Exception) {
-                _estadoAuth.value = AuthState.Error("Error Onboarding")
+                _estadoAuth.value = AuthState.Error("GENERAL:Error Onboarding")
             } finally {
                 _cargandoOnboarding.value = false
             }

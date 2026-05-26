@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import com.google.firebase.firestore.FirebaseFirestore
+import com.lingualeap.R
 import com.lingualeap.data.model.AppData
 import com.lingualeap.data.model.LessonLevel
 import kotlinx.coroutines.CoroutineScope
@@ -24,13 +25,13 @@ class DatabaseSyncManager(private val context: Context) {
         if (versionSincronizada < VERSION_ACTUAL_DATOS) {
             coroutineScope.launch(Dispatchers.IO) {
                 try {
-                    mostrarToast("Sincronizando ruta completa (v92)...")
+                    mostrarToast(context.getString(R.string.sync_start))
                     sincronizarTodoFirestore()
                     prefs.edit().putInt("version_db_firestore", VERSION_ACTUAL_DATOS).apply()
-                    mostrarToast("✅ Ruta de aprendizaje v92 cargada")
+                    mostrarToast(context.getString(R.string.sync_success))
                 } catch (e: Exception) {
                     Log.e("DatabaseSyncManager", "Error en sincronización", e)
-                    mostrarToast("❌ Error al actualizar ruta")
+                    mostrarToast(context.getString(R.string.sync_error))
                 }
             }
         }

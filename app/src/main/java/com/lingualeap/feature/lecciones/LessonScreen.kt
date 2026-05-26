@@ -23,19 +23,9 @@ import com.lingualeap.data.model.Lesson
 import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.feature.iaconsultas.AIViewModel
 import java.util.*
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CoralOrange   = Color(0xFFF97316)
-private val EmeraldGreen  = Color(0xFF10B981)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,11 +46,17 @@ fun LessonScreen(
     val aiExplanation by aiViewModel.explicacionError.collectAsStateWithLifecycle()
     val isAiLoading by aiViewModel.estaCargando.collectAsStateWithLifecycle()
     val ttsManager = remember { com.lingualeap.util.TtsManager.getInstance(context) }
-    val currentQuestion = lesson.questions.getOrNull(currentQuestionIndex)
+    val preguntasMezcladas = remember { lesson.questions.shuffled() }
+    val currentQuestion = preguntasMezcladas.getOrNull(currentQuestionIndex)
 
     LaunchedEffect(currentQuestionIndex) {
         currentQuestion?.let { ttsManager.speakSmart(it.text) }
         aiViewModel.limpiarExplicacion()
+    }
+
+    if (lesson.questions.isEmpty()) {
+        LessonEmptyView(onClose)
+        return
     }
 
     if (showLessonSummary) {
@@ -73,7 +69,7 @@ fun LessonScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val progressValue = (currentQuestionIndex + 1).toFloat() / lesson.questions.size.toFloat()
+                    val progressValue = (currentQuestionIndex + 1).toFloat() / preguntasMezcladas.size.toFloat()
                     Box(Modifier.fillMaxWidth().padding(end = 16.dp)) {
                         Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f))) {
                             Box(
@@ -110,7 +106,7 @@ fun LessonScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        text = "PREGUNTA ${currentQuestionIndex + 1} DE ${lesson.questions.size}",
+                        text = stringResource(R.string.lesson_question_counter, currentQuestionIndex + 1, preguntasMezcladas.size),
                         color = NeonCyan,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
@@ -147,7 +143,8 @@ fun LessonScreen(
 
                     Spacer(Modifier.height(32.dp))
 
-                    currentQuestion.options.forEach { option ->
+                    val opcionesMezcladas = remember(currentQuestion.id) { currentQuestion.options.shuffled() }
+                    opcionesMezcladas.forEach { option ->
                         val isSelected = selectedOption == option
                         val optionBorder = when {
                             isAnswerChecked && option == currentQuestion.correctAnswer -> EmeraldGreen
@@ -213,7 +210,7 @@ fun LessonScreen(
                                     }
                                     Spacer(Modifier.width(16.dp))
                                     Text(
-                                        text = if (isCorrect) "¡Misión Cumplida!" else "Anomalía detectada",
+                                        text = if (isCorrect) stringResource(R.string.lesson_feedback_correct) else stringResource(R.string.lesson_feedback_wrong),
                                         color = if (isCorrect) EmeraldGreen else Color(0xFFEF4444),
                                         fontWeight = FontWeight.Black,
                                         fontSize = 20.sp
@@ -223,7 +220,7 @@ fun LessonScreen(
                                 if (!isCorrect) {
                                     Spacer(Modifier.height(12.dp))
                                     Text(
-                                        text = "La respuesta correcta era:",
+                                        text = stringResource(R.string.lesson_correct_answer),
                                         color = TextSecondary,
                                         fontSize = 13.sp
                                     )
@@ -247,7 +244,7 @@ fun LessonScreen(
                                             else {
                                                 Icon(Icons.Rounded.AutoAwesome, null, tint = NeonCyan, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.width(8.dp))
-                                                Text("Analizar con IA", color = TextPrimary)
+                                                Text(stringResource(R.string.lesson_analyze_ai), color = TextPrimary)
                                             }
                                         }
                                     } else {
@@ -268,9 +265,9 @@ fun LessonScreen(
 
                                 Spacer(Modifier.height(24.dp))
                                 LinguaButton(
-                                    text = "CONTINUAR",
+                                    text = stringResource(R.string.lesson_button_continue),
                                     onClick = {
-                                        if (currentQuestionIndex < lesson.questions.size - 1) {
+                                        if (currentQuestionIndex < preguntasMezcladas.size - 1) {
                                             currentQuestionIndex++
                                             selectedOption = null
                                             isAnswerChecked = false
@@ -293,7 +290,7 @@ fun LessonScreen(
                         ) {
                             Box(Modifier.padding(24.dp)) {
                                 LinguaButton(
-                                    text = "COMPROBAR",
+                                    text = stringResource(R.string.lesson_button_check),
                                     onClick = {
                                         isCorrect = selectedOption == currentQuestion.correctAnswer
                                         isAnswerChecked = true
@@ -338,14 +335,14 @@ fun LessonSummaryView(totalXp: Int, onCollectXp: () -> Unit) {
         Spacer(Modifier.height(40.dp))
         
         Text(
-            text = "¡EXPLORACIÓN COMPLETADA!",
+            text = stringResource(R.string.lesson_complete_title),
             color = SunYellow,
             fontSize = 14.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = 2.sp
         )
         Text(
-            text = "Has conquistado esta lección",
+            text = stringResource(R.string.lesson_complete_message),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
@@ -373,7 +370,7 @@ fun LessonSummaryView(totalXp: Int, onCollectXp: () -> Unit) {
                 }
                 Spacer(Modifier.width(20.dp))
                 Column {
-                    Text("RECOMPENSA", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.lesson_reward_label), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("+$totalXp XP", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black)
                 }
             }
@@ -382,11 +379,29 @@ fun LessonSummaryView(totalXp: Int, onCollectXp: () -> Unit) {
         Spacer(Modifier.weight(1f))
         
         LinguaButton(
-            text = "VOLVER A LA BASE",
+            text = stringResource(R.string.lesson_button_return),
             onClick = onCollectXp,
             containerColor = NeonCyan,
             contentColor = DeepNavy,
             modifier = Modifier.fillMaxWidth().height(64.dp)
         )
+    }
+}
+
+@Composable
+private fun LessonEmptyView(onClose: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxSize().background(SurfaceBg),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+            Icon(Icons.Rounded.CloudOff, null, tint = TextSecondary, modifier = Modifier.size(64.dp))
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.lesson_empty_title), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.lesson_empty_message), color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(24.dp))
+            LinguaButton(text = stringResource(R.string.lesson_button_back), onClick = onClose, containerColor = NeonCyan, modifier = Modifier.fillMaxWidth().height(56.dp))
+        }
     }
 }

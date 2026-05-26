@@ -20,6 +20,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.ui.theme.LinguaColors
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import com.lingualeap.R
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,10 +43,10 @@ fun LanguageSelectionScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Idioma de la App", fontWeight = FontWeight.Black) },
+                title = { Text(stringResource(R.string.lang_select_title), fontWeight = FontWeight.Black) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.lang_select_back_content_desc))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = LinguaColors.Background)
@@ -59,7 +61,7 @@ fun LanguageSelectionScreen(
                 .padding(24.dp)
         ) {
             Text(
-                text = "Selecciona el idioma en el que deseas ver la interfaz de la aplicación.",
+                text = stringResource(R.string.lang_select_desc),
                 fontSize = 16.sp,
                 color = LinguaColors.TextSecondary,
                 modifier = Modifier.padding(bottom = 32.dp)
@@ -81,7 +83,7 @@ fun LanguageSelectionScreen(
             }
 
             LinguaButton(
-                text = "GUARDAR CAMBIOS",
+                text = stringResource(R.string.lang_select_save),
                 onClick = {
                     authViewModel.actualizarIdiomaNativo(selectedLang)
                     onNavigateBack()

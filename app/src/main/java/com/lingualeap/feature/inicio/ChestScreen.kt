@@ -6,26 +6,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lingualeap.R
 import com.lingualeap.ui.components.LinguaButton
+import com.lingualeap.ui.theme.*
 import kotlinx.coroutines.delay
-
-private val DeepNavy  = Color(0xFF0D1B3E)
-private val NeonCyan  = Color(0xFF00D4FF)
-private val SunYellow = Color(0xFFFBBF24)
-private val SurfaceBg = Color(0xFF0A1628)
 
 @Composable
 fun ChestScreen(
@@ -41,6 +38,16 @@ fun ChestScreen(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "chest_scale"
     )
+
+    val xpReward = remember(chestId) {
+        when (chestId) {
+            0 -> 50
+            1 -> 100
+            2 -> 200
+            3 -> 500
+            else -> 100
+        }
+    }
 
     LaunchedEffect(isOpened) {
         if (isOpened) {
@@ -60,7 +67,7 @@ fun ChestScreen(
             onClick = onClose,
             modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
         ) {
-            Icon(Icons.Rounded.Close, "Cerrar", tint = Color.White)
+            Icon(Icons.Rounded.Close, stringResource(R.string.chest_close_content_desc), tint = Color.White)
         }
 
         Column(
@@ -69,7 +76,7 @@ fun ChestScreen(
         ) {
             if (!showReward) {
                 Text(
-                    text = "¡HAS ENCONTRADO UN COFRE!",
+                    text = stringResource(R.string.chest_title),
                     color = NeonCyan,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Black,
@@ -101,7 +108,7 @@ fun ChestScreen(
 
                 if (!isOpened) {
                     LinguaButton(
-                        text = "ABRIR COFRE",
+                        text = stringResource(R.string.chest_open_button),
                         onClick = { isOpened = true },
                         containerColor = NeonCyan,
                         modifier = Modifier.width(200.dp)
@@ -132,14 +139,14 @@ fun ChestScreen(
                     Spacer(Modifier.height(24.dp))
 
                     Text(
-                        text = "¡RECOMPENSA GALÁCTICA!",
+                        text = stringResource(R.string.chest_reward_title),
                         color = SunYellow,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black
                     )
 
                     Text(
-                        text = "Has ganado +100 XP",
+                        text = stringResource(R.string.chest_reward_text, xpReward),
                         color = Color.White,
                         fontSize = 18.sp
                     )
@@ -147,8 +154,8 @@ fun ChestScreen(
                     Spacer(Modifier.height(40.dp))
 
                     LinguaButton(
-                        text = "RECLAMAR XP",
-                        onClick = { onClaimReward(100) },
+                        text = stringResource(R.string.chest_claim_button),
+                        onClick = { onClaimReward(xpReward) },
                         containerColor = SunYellow,
                         contentColor = DeepNavy,
                         modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)

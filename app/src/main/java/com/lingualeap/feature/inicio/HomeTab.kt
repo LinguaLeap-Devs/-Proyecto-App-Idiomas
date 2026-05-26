@@ -21,18 +21,9 @@ import androidx.compose.ui.unit.*
 import com.lingualeap.data.model.Lesson
 import com.lingualeap.data.model.User
 import com.lingualeap.ui.components.LinguaButton
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CoralOrange   = Color(0xFFF97316)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 enum class NodeType { LESSON, STORY, AUDIO, CHEST, REVIEW }
 
@@ -52,11 +43,11 @@ fun VistaInicio(
     onSettingsClick: () -> Unit,
     onStart: (Lesson) -> Unit
 ) {
-    val currentXP = usuario?.totalXp ?: 0
+    val currentXP = usuario?.todayXp ?: 0
     val targetXP = usuario?.dailyGoalXp ?: 50
     val progress = (currentXP.toFloat() / targetXP).coerceIn(0f, 1f)
     val streakDays = usuario?.streakDays ?: 0
-    val userName = usuario?.name?.split(" ")?.firstOrNull() ?: "Explorador"
+    val userName = usuario?.name?.split(" ")?.firstOrNull() ?: stringResource(R.string.home_user_default_name)
     
     val etapa1Nodos = remember(usuario) {
         val completed = usuario?.completedLessons ?: emptyList()
@@ -89,8 +80,8 @@ fun VistaInicio(
 
         item {
             SectionHeaderGalaxy(
-                title = "ETAPA 1: PRIMEROS PASOS",
-                subtitle = "Comienza tu viaje estelar"
+                title = stringResource(R.string.home_section_etapa),
+                subtitle = stringResource(R.string.home_subtitle)
             )
         }
 
@@ -290,8 +281,8 @@ fun HeaderGalaxy(
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("¡Hola, $userName! 👋", color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                        Text("Misión: Dominar $idioma", color = TextSecondary, fontSize = 13.sp)
+                        Text(stringResource(R.string.home_greeting, userName), color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                        Text(stringResource(R.string.home_mission, idioma), color = TextSecondary, fontSize = 13.sp)
                     }
                 }
                 IconButton(onClick = onSettingsClick, modifier = Modifier.background(Color.White.copy(alpha = 0.08f), CircleShape)) {
@@ -302,7 +293,7 @@ fun HeaderGalaxy(
             Spacer(Modifier.height(28.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GalaxyChipDisplay("🔥 $streakDays DÍAS", CoralOrange)
+                GalaxyChipDisplay(stringResource(R.string.home_streak_days, streakDays), CoralOrange)
                 GalaxyChipDisplay(idioma.uppercase(), NeonCyan)
             }
 
@@ -310,7 +301,7 @@ fun HeaderGalaxy(
 
             Column {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                    Text("ENERGÍA DIARIA", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text(stringResource(R.string.home_daily_energy_label), color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     Text("$currentXP / $targetXP XP", color = SunYellow, fontWeight = FontWeight.Black, fontSize = 16.sp)
                 }
                 Spacer(Modifier.height(10.dp))
@@ -342,9 +333,9 @@ fun DailyChallengeCard() {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("RETO DEL DÍA", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.Black)
-                Text("Cazador de Estrellas", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                Text("Gana 50 XP extras hoy", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+                Text(stringResource(R.string.home_challenge_title), color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.home_challenge_name), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.home_challenge_desc), color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
             }
             Text("🎯", fontSize = 32.sp)
         }

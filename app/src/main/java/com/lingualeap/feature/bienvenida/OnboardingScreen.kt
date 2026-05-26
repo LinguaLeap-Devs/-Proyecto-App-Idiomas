@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lingualeap.R
 import com.lingualeap.data.model.Language
 import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.ui.components.LinguaTextField
@@ -47,7 +49,10 @@ fun OnboardingScreen(
     // Data collected
     var selectedCountry by remember { mutableStateOf("") }
     var selectedRegion by remember { mutableStateOf("") }
-    var nativeLang by remember { mutableStateOf("Español") }
+    
+    val onboardingNativeLang = stringResource(R.string.onboarding_native_lang)
+    var nativeLang by remember(onboardingNativeLang) { mutableStateOf(onboardingNativeLang) }
+    
     var selectedLearningLang by remember { mutableStateOf<Language?>(null) }
     var selectedLevel by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
@@ -57,9 +62,25 @@ fun OnboardingScreen(
         "Argentina" to "🇦🇷", "Colombia" to "🇨🇴", "USA" to "🇺🇸",
         "UK" to "🇬🇧", "China" to "🇨🇳", "Japan" to "🇯🇵"
     )
+
+    val countryRegions = mapOf(
+        "Peru" to listOf("Lima", "Arequipa", "Cusco", "Trujillo", "Piura", "Otros"),
+        "Mexico" to listOf("CDMX", "Jalisco", "Nuevo León", "Yucatán", "Puebla", "Otros"),
+        "Spain" to listOf("Madrid", "Cataluña", "Andalucía", "Valencia", "País Vasco", "Otros"),
+        "Argentina" to listOf("Buenos Aires", "Córdoba", "Santa Fe", "Mendoza", "Otros"),
+        "Colombia" to listOf("Bogotá", "Medellín", "Cali", "Barranquilla", "Otros")
+    )
+
+    val regionsForCurrentCountry = countryRegions[selectedCountry] ?: emptyList()
+    val hasRegionStep = regionsForCurrentCountry.isNotEmpty()
     
-    val regionsPeru = listOf("Lima", "Arequipa", "Cusco", "Trujillo", "Piura", "Otros")
-    val levels = listOf("Principiante (A1)", "Elemental (A2)", "Intermedio (B1)", "Intermedio Alto (B2)", "Avanzado (C1)")
+    val levels = listOf(
+        stringResource(R.string.onboarding_level_a1),
+        stringResource(R.string.onboarding_level_a2),
+        stringResource(R.string.onboarding_level_b1),
+        stringResource(R.string.onboarding_level_b2),
+        stringResource(R.string.onboarding_level_c1)
+    )
 
     val learningLanguages by lessonsViewModel.idiomas.collectAsStateWithLifecycle()
     val cargandoIdiomas by lessonsViewModel.cargando.collectAsStateWithLifecycle()
@@ -100,7 +121,7 @@ fun OnboardingScreen(
                     onClick = {
                         currentStep = when (currentStep) {
                             OnboardingStep.REGION -> OnboardingStep.COUNTRY
-                            OnboardingStep.LANGUAGE -> if (selectedCountry == "Peru") OnboardingStep.REGION else OnboardingStep.COUNTRY
+                            OnboardingStep.LANGUAGE -> if (hasRegionStep) OnboardingStep.REGION else OnboardingStep.COUNTRY
                             OnboardingStep.QUIZ -> OnboardingStep.LANGUAGE
                             OnboardingStep.LEVEL -> OnboardingStep.QUIZ
                             OnboardingStep.PERSONAL_INFO -> OnboardingStep.LEVEL
@@ -171,11 +192,11 @@ fun OnboardingScreen(
                         selectedCountry = selectedCountry,
                         countries = countries,
                         onCountrySelected = { selectedCountry = it },
-                        onNext = { currentStep = if (selectedCountry == "Peru") OnboardingStep.REGION else OnboardingStep.LANGUAGE }
+                        onNext = { currentStep = if (hasRegionStep) OnboardingStep.REGION else OnboardingStep.LANGUAGE }
                     )
                     OnboardingStep.REGION -> RegionStep(
                         selectedRegion = selectedRegion,
-                        regions = regionsPeru,
+                        regions = regionsForCurrentCountry,
                         onRegionSelected = { selectedRegion = it },
                         onNext = { currentStep = OnboardingStep.LANGUAGE }
                     )
@@ -204,7 +225,7 @@ fun OnboardingScreen(
                             selectedLearningLang?.let { lang ->
                                 authViewModel.completarOnboarding(
                                     country = selectedCountry,
-                                    region = if (selectedCountry == "Peru") selectedRegion else "",
+                                    region = if (hasRegionStep) selectedRegion else "",
                                     nativeLang = nativeLang,
                                     learningLanguage = lang,
                                     level = selectedLevel,
@@ -246,15 +267,15 @@ fun CountryStep(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Mi País/Región", 
+            text = stringResource(R.string.onboarding_country_title), 
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold, 
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = buildAnnotatedString {
-                append("Nacionalidad legal, no residencia. ")
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Una vez seleccionada, no se puede modificar.") }
+                append(stringResource(R.string.onboarding_country_desc_1))
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(R.string.onboarding_country_desc_2)) }
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -277,7 +298,7 @@ fun CountryStep(
         
         if (selectedCountry.isNotEmpty()) {
             LinguaButton(
-                text = "CONTINUAR", 
+                text = stringResource(R.string.onboarding_continue_button),
                 onClick = onNext, 
                 modifier = Modifier.fillMaxWidth().height(56.dp).padding(bottom = 10.dp)
             )
@@ -317,13 +338,13 @@ fun CountryChip(text: String, flag: String, isSelected: Boolean, onClick: () -> 
 fun RegionStep(selectedRegion: String, regions: List<String>, onRegionSelected: (String) -> Unit, onNext: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Mi Región", 
+            text = stringResource(R.string.onboarding_region_title), 
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold, 
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = "Selecciona tu ubicación actual.", 
+            text = stringResource(R.string.onboarding_region_desc), 
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, 
             modifier = Modifier.padding(top = 12.dp)
@@ -358,7 +379,7 @@ fun RegionStep(selectedRegion: String, regions: List<String>, onRegionSelected: 
             }
         }
         LinguaButton(
-            text = "CONTINUAR", 
+            text = stringResource(R.string.onboarding_continue_button), 
             onClick = onNext, 
             enabled = selectedRegion.isNotEmpty(), 
             modifier = Modifier.fillMaxWidth().height(56.dp)
@@ -370,7 +391,7 @@ fun RegionStep(selectedRegion: String, regions: List<String>, onRegionSelected: 
 fun LanguageStep(selectedLanguage: Language?, languages: List<Language>, isLoading: Boolean, onLanguageSelected: (Language) -> Unit, onNext: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Quiero aprender", 
+            text = stringResource(R.string.onboarding_language_title), 
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold, 
             color = MaterialTheme.colorScheme.onBackground
@@ -398,7 +419,7 @@ fun LanguageStep(selectedLanguage: Language?, languages: List<Language>, isLoadi
             }
         }
         LinguaButton(
-            text = "CONTINUAR", 
+            text = stringResource(R.string.onboarding_continue_button), 
             onClick = onNext, 
             enabled = selectedLanguage != null, 
             modifier = Modifier.fillMaxWidth().height(56.dp)
@@ -410,13 +431,13 @@ fun LanguageStep(selectedLanguage: Language?, languages: List<Language>, isLoadi
 fun LevelStep(selectedLevel: String, levels: List<String>, onLevelSelected: (String) -> Unit, onNext: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Mi Nivel", 
+            text = stringResource(R.string.onboarding_level_title), 
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold, 
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = "La IA ha sugerido un nivel para ti, pero puedes ajustarlo si lo prefieres.", 
+            text = stringResource(R.string.onboarding_level_desc), 
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp)
@@ -446,7 +467,7 @@ fun LevelStep(selectedLevel: String, levels: List<String>, onLevelSelected: (Str
             }
         }
         LinguaButton(
-            text = "CONTINUAR", 
+            text = stringResource(R.string.onboarding_continue_button), 
             onClick = onNext, 
             enabled = selectedLevel.isNotEmpty(), 
             modifier = Modifier.fillMaxWidth().height(56.dp)
@@ -458,7 +479,7 @@ fun LevelStep(selectedLevel: String, levels: List<String>, onLevelSelected: (Str
 fun PersonalInfoStep(birthDate: String, onBirthDateChange: (String) -> Unit, isLoading: Boolean, onComplete: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Sobre mí", 
+            text = stringResource(R.string.onboarding_personal_title), 
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold, 
             color = MaterialTheme.colorScheme.onBackground
@@ -468,12 +489,12 @@ fun PersonalInfoStep(birthDate: String, onBirthDateChange: (String) -> Unit, isL
             LinguaTextField(
                 value = birthDate, 
                 onValueChange = onBirthDateChange, 
-                label = "Fecha de nacimiento", 
-                placeholder = "DD/MM/AAAA"
+                label = stringResource(R.string.onboarding_birth_label), 
+                placeholder = stringResource(R.string.onboarding_birth_placeholder)
             )
         }
         LinguaButton(
-            text = "FINALIZAR", 
+            text = stringResource(R.string.onboarding_finish_button), 
             onClick = onComplete, 
             isLoading = isLoading, 
             enabled = birthDate.isNotBlank(), 

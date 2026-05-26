@@ -3,8 +3,8 @@ package com.lingualeap.feature.estudio
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import com.lingualeap.util.TtsManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -32,10 +32,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lingualeap.data.model.AppData
+import com.lingualeap.R
+import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.ui.theme.LinguaColors
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import androidx.compose.ui.res.stringResource
 import com.lingualeap.feature.lecciones.LessonsViewModel
+import com.lingualeap.ui.components.LinguaButton
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,7 +62,7 @@ fun FlashcardsScreen(
     var quizFinished by remember { mutableStateOf(false) }
     
     val context = LocalContext.current
-    val tts = remember { TextToSpeech(context) { _ -> } }
+    val tts = TtsManager.getInstance(context)
 
     LaunchedEffect(categoryId) {
         if (categoryId == "favorites") {
@@ -84,10 +87,10 @@ fun FlashcardsScreen(
         if (result.resultCode == Activity.RESULT_OK) {
             val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.get(0) ?: ""
             if (words.isNotEmpty() && spokenText.equals(words[currentIndex].word, ignoreCase = true)) {
-                Toast.makeText(context, "¡Pronunciación Perfecta! 🌟", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.flashcards_pronunciation_success), Toast.LENGTH_SHORT).show()
                 rotated = true 
             } else {
-                Toast.makeText(context, "Dijiste: \"$spokenText\". Intenta de nuevo.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.flashcards_pronunciation_error, spokenText), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -100,14 +103,7 @@ fun FlashcardsScreen(
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Pronuncia: ${words[currentIndex].word}")
         }
         try { speechLauncher.launch(intent) } catch (e: Exception) {
-            Toast.makeText(context, "Voz no disponible", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            tts.stop()
-            tts.shutdown()
+            Toast.makeText(context, context.getString(R.string.flashcards_voice_unavailable), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -127,14 +123,14 @@ fun FlashcardsScreen(
             if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else if (words.isEmpty()) {
-                Text("No hay palabras en esta categoría", modifier = Modifier.align(Alignment.Center), color = Color.Gray)
+                Text(stringResource(R.string.flashcards_empty), modifier = Modifier.align(Alignment.Center), color = Color.Gray)
             } else if (!showQuiz) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(text = "${currentIndex + 1} de ${words.size}", fontSize = 14.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                    Text(text = stringResource(R.string.flashcards_progress, currentIndex + 1, words.size), fontSize = 14.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(24.dp))
 
                     Box(
@@ -157,7 +153,7 @@ fun FlashcardsScreen(
                                     verticalArrangement = Arrangement.Center,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("Inglés", fontSize = 14.sp, color = LinguaColors.Primary, fontWeight = FontWeight.Black)
+                                    Text(stringResource(R.string.flashcards_label_english), fontSize = 14.sp, color = LinguaColors.Primary, fontWeight = FontWeight.Black)
                                     Spacer(Modifier.height(16.dp))
                                     Text(words[currentIndex].word, fontSize = 36.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                                     Text(words[currentIndex].phonetic, fontSize = 18.sp, color = Color.Gray)
@@ -166,7 +162,7 @@ fun FlashcardsScreen(
                                     
                                     Row {
                                         IconButton(
-                                            onClick = { tts.language = Locale.US; tts.speak(words[currentIndex].word, TextToSpeech.QUEUE_FLUSH, null, null) },
+                                            onClick = { tts.speak(words[currentIndex].word, Locale.US) },
                                             modifier = Modifier.background(LinguaColors.Primary.copy(alpha = 0.1f), CircleShape).size(56.dp)
                                         ) { Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = LinguaColors.Primary, modifier = Modifier.size(32.dp)) }
                                         
@@ -179,7 +175,7 @@ fun FlashcardsScreen(
                                     }
 
                                     Spacer(Modifier.height(40.dp))
-                                    Text("Toca para ver la respuesta", fontSize = 12.sp, color = Color.LightGray)
+                                    Text(stringResource(R.string.flashcards_hint), fontSize = 12.sp, color = Color.LightGray)
                                 }
                             }
                         } else {
@@ -194,7 +190,7 @@ fun FlashcardsScreen(
                                     verticalArrangement = Arrangement.Center,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("Español", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Black)
+                                    Text(stringResource(R.string.flashcards_label_spanish), fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Black)
                                     Spacer(Modifier.height(16.dp))
                                     Text(words[currentIndex].translation, fontSize = 36.sp, fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center)
                                 }
@@ -211,7 +207,7 @@ fun FlashcardsScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F5F9), contentColor = Color.Black),
                             modifier = Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp),
                             shape = RoundedCornerShape(16.dp)
-                        ) { Text("Anterior") }
+                        ) { Text(stringResource(R.string.flashcards_button_prev)) }
 
                         Button(
                             onClick = {
@@ -222,7 +218,7 @@ fun FlashcardsScreen(
                             modifier = Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text(if (currentIndex < words.size - 1) "Siguiente" else "¡Hacer Examen!")
+                            Text(if (currentIndex < words.size - 1) stringResource(R.string.flashcards_button_next) else stringResource(R.string.flashcards_button_exam))
                         }
                     }
                 }
@@ -238,7 +234,7 @@ fun FlashcardsScreen(
                 ) {
                     LinearProgressIndicator(progress = { (quizStep + 1).toFloat() / quizWords.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = LinguaColors.Primary, trackColor = Color(0xFFF1F5F9))
                     Spacer(Modifier.height(48.dp))
-                    Text("¿Cómo se traduce?", fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.flashcards_quiz_question), fontSize = 16.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
                     Text(currentQuizWord.word, fontSize = 32.sp, fontWeight = FontWeight.Black, color = Color.Black)
                     Spacer(Modifier.height(40.dp))
 
@@ -261,12 +257,16 @@ fun FlashcardsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Rounded.EmojiEvents, null, tint = Color(0xFFFFD700), modifier = Modifier.size(100.dp))
+                    Icon(Icons.Rounded.EmojiEvents, null, tint = LinguaColors.Primary, modifier = Modifier.size(100.dp))
                     Spacer(Modifier.height(24.dp))
-                    Text("¡Examen Completado!", fontSize = 28.sp, fontWeight = FontWeight.Black)
-                    Text("Has acertado $quizScore de ${quizWords.size} palabras.", fontSize = 18.sp, color = Color.Gray, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.flashcards_quiz_complete), fontSize = 28.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.flashcards_quiz_score, quizScore, quizWords.size), fontSize = 18.sp, color = Color.Gray)
                     Spacer(Modifier.height(48.dp))
-                    Button(onClick = onNavigateBack, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp)) { Text("VOLVER AL GLOSARIO", fontWeight = FontWeight.Black) }
+                    LinguaButton(
+                        text = stringResource(R.string.flashcards_button_back),
+                        onClick = onNavigateBack,
+                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                    )
                 }
             }
         }

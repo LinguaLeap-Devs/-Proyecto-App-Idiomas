@@ -3,8 +3,8 @@ package com.lingualeap.feature.estudio
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import com.lingualeap.util.TtsManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -26,14 +26,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.data.model.AppData
+import com.lingualeap.R
 import com.lingualeap.ui.theme.LinguaColors
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import com.lingualeap.feature.autenticacion.GamificationViewModel
 import com.lingualeap.feature.lecciones.LessonsViewModel
 import kotlinx.coroutines.delay
 import java.util.*
@@ -45,6 +48,7 @@ fun GlossaryScreen(
     categoryId: String,
     lessonsViewModel: LessonsViewModel,
     authViewModel: AuthViewModel,
+    gamificationViewModel: GamificationViewModel,
     onNavigateToFlashcards: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
@@ -73,8 +77,7 @@ fun GlossaryScreen(
         }
     }
 
-    // MOTOR TTS
-    val tts = remember { TextToSpeech(context) { _ -> } }
+    val tts = TtsManager.getInstance(context)
     
     // RECONOCIMIENTO DE VOZ
     var targetWordForSpeech by remember { mutableStateOf("") }
@@ -84,9 +87,9 @@ fun GlossaryScreen(
         if (result.resultCode == Activity.RESULT_OK) {
             val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.get(0) ?: ""
             if (spokenText.equals(targetWordForSpeech, ignoreCase = true)) {
-                Toast.makeText(context, "¡Excelente pronunciación! ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.glossary_pronunciation_success), Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(context, "Entendí: \"$spokenText\". ¡Inténtalo de nuevo!", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.glossary_pronunciation_error, spokenText), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -101,7 +104,7 @@ fun GlossaryScreen(
         try {
             speechLauncher.launch(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, "Reconocimiento de voz no disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.glossary_voice_unavailable), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -113,12 +116,10 @@ fun GlossaryScreen(
                 currentAutoIndex = index
                 listState.animateScrollToItem(index)
                 
-                tts.language = Locale.US
-                tts.speak(item.word, TextToSpeech.QUEUE_FLUSH, null, null)
+                tts.speak(item.word, Locale.US)
                 delay(2000)
                 
-                tts.language = Locale.forLanguageTag("es-ES")
-                tts.speak(item.translation, TextToSpeech.QUEUE_FLUSH, null, null)
+                tts.speak(item.translation, Locale.forLanguageTag("es-ES"))
                 delay(3000)
             }
             isAutoPlaying = false
@@ -147,12 +148,12 @@ fun GlossaryScreen(
                         IconButton(onClick = { isAutoPlaying = !isAutoPlaying }) {
                             Icon(
                                 imageVector = if (isAutoPlaying) Icons.Rounded.StopCircle else Icons.Rounded.PlayCircle,
-                                contentDescription = "Auto Play",
+                                contentDescription = stringResource(R.string.glossary_auto_play_content_desc),
                                 tint = if (isAutoPlaying) Color.Red else LinguaColors.Primary
                             )
                         }
                         IconButton(onClick = onNavigateToFlashcards) {
-                            Icon(Icons.Rounded.Style, contentDescription = "Modo Flashcards", tint = LinguaColors.Primary)
+                            Icon(Icons.Rounded.Style, contentDescription = stringResource(R.string.glossary_flashcards_content_desc), tint = LinguaColors.Primary)
                         }
                     }
                 )
@@ -160,7 +161,7 @@ fun GlossaryScreen(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                    placeholder = { Text("Buscar palabra o traducción...") },
+                    placeholder = { Text(stringResource(R.string.glossary_search_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     shape = RoundedCornerShape(12.dp),
                     colors = TextFieldDefaults.colors(
@@ -180,7 +181,7 @@ fun GlossaryScreen(
     ) { padding ->
         if (filteredWords.isEmpty() && !isLoading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No hay resultados", color = Color.Gray)
+                Text(stringResource(R.string.glossary_empty), color = Color.Gray)
             }
         } else {
             LazyColumn(
@@ -208,8 +209,7 @@ fun GlossaryScreen(
                         ) {
                             IconButton(
                                 onClick = { 
-                                    tts.language = Locale.US
-                                    tts.speak(item.word, TextToSpeech.QUEUE_FLUSH, null, null)
+                                    tts.speak(item.word, Locale.US)
                                 },
                                 modifier = Modifier.background(LinguaColors.Primary.copy(alpha = 0.1f), CircleShape).size(40.dp)
                             ) {
@@ -225,10 +225,10 @@ fun GlossaryScreen(
                             }
 
                             IconButton(onClick = { startListening(item.word) }) {
-                                Icon(Icons.Rounded.Mic, "Practicar", tint = Color.Gray)
+                                Icon(Icons.Rounded.Mic, stringResource(R.string.glossary_practice_content_desc), tint = Color.Gray)
                             }
 
-                            IconButton(onClick = { authViewModel.toggleFavoriteWord(item.word) }) {
+                            IconButton(onClick = { gamificationViewModel.toggleFavoriteWord(item.word) }) {
                                 Icon(
                                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                     contentDescription = null,

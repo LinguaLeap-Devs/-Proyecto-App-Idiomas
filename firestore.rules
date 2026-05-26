@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── USERS ──
+    // Each user can only read/write their own document.
+    // Collection-level listing is allowed for ranking/search.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.auth != null;
+    }
+
+    // ── GLOSSARY ──
+    match /glossary/{category} {
+      allow read: if request.auth != null;
+      allow write: if false; // Use Firebase Admin SDK or Cloud Functions
+      match /words/{word} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+    }
+
+    // ── LANGUAGES / LESSONS ──
+    match /languages/{language} {
+      allow read: if request.auth != null;
+      allow write: if false;
+      match /levels/{level} {
+        allow read: if request.auth != null;
+        allow write: if false;
+        match /subtopics/{subtopic} {
+          allow read: if request.auth != null;
+          allow write: if false;
+          match /lessons/{lesson} {
+            allow read: if request.auth != null;
+            allow write: if false;
+          }
+        }
+      }
+    }
+
+    // ── CONFIG ──
+    match /config/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── CHALLENGES ──
+    match /challenges/{challenge} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── BADGES ──
+    match /badges/{badge} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}

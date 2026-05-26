@@ -20,6 +20,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.lingualeap.data.ThemeManager
+import com.lingualeap.data.model.AuthState
 import com.lingualeap.feature.autenticacion.*
 import com.lingualeap.feature.bienvenida.*
 import com.lingualeap.feature.inicio.*
@@ -29,7 +30,11 @@ import com.lingualeap.feature.estudio.*
 import com.lingualeap.ui.theme.LinguaLeapTheme
 import com.lingualeap.feature.iaconsultas.AIViewModel
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import com.lingualeap.feature.autenticacion.RankingViewModel
+import com.lingualeap.feature.autenticacion.GamificationViewModel
 import com.lingualeap.feature.lecciones.LessonsViewModel
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.lingualeap.tareas.NotificadorRachaWorker
 import java.util.concurrent.TimeUnit
 
@@ -38,6 +43,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Persistencia offline de Firestore
+        FirebaseFirestore.getInstance().firestoreSettings = FirebaseFirestoreSettings.Builder()
+            .setPersistenceEnabled(true)
+            .build()
 
         val themeManager = ThemeManager(applicationContext)
 
@@ -79,6 +89,7 @@ sealed class Screen(val route: String) {
     object Splash : Screen("splash")
     object Login : Screen("login")
     object Register : Screen("register")
+    object VerifyEmail : Screen("verify_email")
     object Onboarding : Screen("onboarding")
     object Home : Screen("home")
     object Repaso : Screen("repaso")
@@ -104,17 +115,28 @@ sealed class Screen(val route: String) {
 fun LinguaLeapApp() {
     val navController = rememberNavController()
     val authViewModel: AuthViewModel = viewModel()
+    val rankingViewModel: RankingViewModel = viewModel()
+    val gamificationViewModel: GamificationViewModel = viewModel()
     val lessonsViewModel: LessonsViewModel = viewModel()
     val aiViewModel: AIViewModel = viewModel()
     val usuario by authViewModel.usuarioActual.collectAsStateWithLifecycle()
+    val authState by authViewModel.estadoAuth.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    // Redirigir a verificación si el usuario reabre la app sin verificar
+    LaunchedEffect(authState) {
+        if (authState is AuthState.EmailVerificationRequired && currentRoute == Screen.Splash.route) {
+            navController.navigate(Screen.VerifyEmail.route)
+        }
+    }
 
     // Lógica de Redirección Automática
     LaunchedEffect(usuario, currentRoute) {
         val enPantallaDeAuth = currentRoute == Screen.Splash.route || 
                                currentRoute == Screen.Login.route || 
-                               currentRoute == Screen.Register.route
+                               currentRoute == Screen.Register.route ||
+                               currentRoute == Screen.VerifyEmail.route
         
         usuario?.let { user ->
             if (enPantallaDeAuth) {
@@ -156,7 +178,21 @@ fun LinguaLeapApp() {
                 viewModel = authViewModel,
                 onNavigateToLogin = { navController.navigate(Screen.Login.route) },
                 onNavigateBack = { navController.popBackStack() },
-                onRegisterSuccess = {}
+                onRegisterSuccess = {},
+                onVerificationRequired = {
+                    navController.navigate(Screen.VerifyEmail.route)
+                }
+            )
+        }
+        composable(Screen.VerifyEmail.route) {
+            EmailVerificationScreen(
+                viewModel = authViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onVerificationSuccess = {
+                    navController.navigate(Screen.Onboarding.route) {
+                        popUpTo(Screen.VerifyEmail.route) { inclusive = true }
+                    }
+                }
             )
         }
         composable(Screen.Onboarding.route) {
@@ -174,6 +210,7 @@ fun LinguaLeapApp() {
         composable(Screen.Home.route) {
             HomeScreen(
                 viewModel = authViewModel,
+                rankingViewModel = rankingViewModel,
                 lessonsViewModel = lessonsViewModel,
                 aiViewModel = aiViewModel,
                 onStartLesson = { lesson -> 
@@ -196,6 +233,7 @@ fun LinguaLeapApp() {
                 onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                 onLogout = {
                     authViewModel.cerrarSesion()
+                    rankingViewModel.limpiarDatos()
                     navController.navigate(Screen.Splash.route) {
                         popUpTo(Screen.Home.route) { inclusive = true }
                     }
@@ -232,6 +270,7 @@ fun LinguaLeapApp() {
                 catId,
                 lessonsViewModel,
                 authViewModel,
+                gamificationViewModel,
                 { navController.navigate(Screen.Flashcards.createRoute(catId)) },
                 { navController.popBackStack() }
             )
@@ -252,6 +291,7 @@ fun LinguaLeapApp() {
         composable(Screen.Repaso.route) {
             RepasoScreen(
                 authViewModel = authViewModel,
+                gamificationViewModel = gamificationViewModel,
                 lessonsViewModel = lessonsViewModel,
                 onClose = { navController.popBackStack() }
             )
@@ -259,6 +299,7 @@ fun LinguaLeapApp() {
         composable(Screen.Favorites.route) {
             FavoritesScreen(
                 authViewModel = authViewModel,
+                gamificationViewModel = gamificationViewModel,
                 onNavigateToPractice = { navController.navigate(Screen.Flashcards.createRoute("favorites")) },
                 onNavigateBack = { navController.popBackStack() }
             )
@@ -274,10 +315,12 @@ fun LinguaLeapApp() {
                     lesson = lesson,
                     aiViewModel = aiViewModel,
                     onLessonComplete = { xp ->
-                        authViewModel.marcarLeccionCompletada(lesson.id, xp)
+                        gamificationViewModel.marcarLeccionCompletada(lesson.id, xp) { updated ->
+                            authViewModel.actualizarUsuario(updated)
+                        }
                         navController.popBackStack()
                     },
-                    onQuestionFailed = { qId -> authViewModel.registrarErrorEnPregunta(qId) },
+                    onQuestionFailed = { qId -> gamificationViewModel.registrarErrorEnPregunta(qId) },
                     onClose = { navController.popBackStack() }
                 )
             }
@@ -290,7 +333,9 @@ fun LinguaLeapApp() {
             ChestScreen(
                 chestId = chestId,
                 onClaimReward = { xp ->
-                    authViewModel.marcarLeccionCompletada(chestId, xp)
+                    gamificationViewModel.reclamarCofre(chestId, xp) { updated ->
+                        authViewModel.actualizarUsuario(updated)
+                    }
                     navController.popBackStack()
                 },
                 onClose = { navController.popBackStack() }

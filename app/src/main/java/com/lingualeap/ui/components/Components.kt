@@ -29,14 +29,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import com.lingualeap.data.model.LessonProgress
 import com.lingualeap.data.model.LessonStatus
+import com.lingualeap.R
 import com.lingualeap.ui.theme.LinguaColors
 
-/**
- * 1. TEXT FIELD: Entrada de texto profesional con soporte para contraseñas y errores.
- */
 @Composable
 fun LinguaTextField(
     value: String,
@@ -64,7 +63,7 @@ fun LinguaTextField(
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                            contentDescription = "Toggle"
+                            contentDescription = stringResource(R.string.settings_password_title)
                         )
                     }
                 }

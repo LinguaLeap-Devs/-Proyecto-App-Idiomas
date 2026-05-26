@@ -33,7 +33,8 @@ fun RegisterScreen(
     viewModel: AuthViewModel,
     onNavigateToLogin: () -> Unit,
     onNavigateBack: () -> Unit,
-    onRegisterSuccess: () -> Unit
+    onRegisterSuccess: () -> Unit,
+    onVerificationRequired: () -> Unit = {}
 ) {
     var name     by remember { mutableStateOf("") }
     var email    by remember { mutableStateOf("") }
@@ -42,8 +43,10 @@ fun RegisterScreen(
     val authState by viewModel.estadoAuth.collectAsStateWithLifecycle()
 
     LaunchedEffect(authState) {
-        if (authState is AuthState.Success) {
-            onRegisterSuccess()
+        when (authState) {
+            is AuthState.Success -> onRegisterSuccess()
+            is AuthState.EmailVerificationRequired -> onVerificationRequired()
+            else -> {}
         }
     }
 
@@ -105,7 +108,7 @@ fun RegisterScreen(
             onValueChange = { name = it; viewModel.limpiarError() },
             label = stringResource(id = R.string.register_name_label),
             placeholder = stringResource(id = R.string.register_name_placeholder),
-            errorMessage = if (errorMessage?.contains("nombre", true) == true) errorMessage else null
+            errorMessage = errorMessage?.takeIf { it.startsWith("NAME:") }?.removePrefix("NAME:")
         )
 
         Spacer(Modifier.height(LinguaSpacing.Medium))
@@ -116,7 +119,7 @@ fun RegisterScreen(
             label = stringResource(id = R.string.login_email_label),
             placeholder = stringResource(id = R.string.login_email_placeholder),
             keyboardType = KeyboardType.Email,
-            errorMessage = if (errorMessage?.contains("correo", true) == true) errorMessage else null
+            errorMessage = errorMessage?.takeIf { it.startsWith("EMAIL:") }?.removePrefix("EMAIL:")
         )
 
         Spacer(Modifier.height(LinguaSpacing.Medium))
@@ -127,13 +130,19 @@ fun RegisterScreen(
             label = stringResource(id = R.string.login_password_label),
             placeholder = stringResource(id = R.string.register_password_placeholder),
             isPassword = true,
-            errorMessage = if (errorMessage?.contains("contraseña", true) == true) errorMessage else null
+            errorMessage = errorMessage?.takeIf { it.startsWith("PASSWORD:") }?.removePrefix("PASSWORD:")
         )
 
-        if (errorMessage != null && !errorMessage.contains("nombre", true) && 
-            !errorMessage.contains("correo", true) && !errorMessage.contains("contraseña", true)) {
+        val generalError = errorMessage?.let {
+            when {
+                it.startsWith("GENERAL:") -> it.removePrefix("GENERAL:")
+                !it.startsWith("NAME:") && !it.startsWith("EMAIL:") && !it.startsWith("PASSWORD:") -> it
+                else -> null
+            }
+        }
+        if (generalError != null) {
             Text(
-                text = errorMessage,
+                text = generalError,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(vertical = LinguaSpacing.Tiny)

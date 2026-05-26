@@ -20,19 +20,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.R
 import com.lingualeap.feature.autenticacion.AuthViewModel
 import kotlin.math.roundToInt
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CoralOrange   = Color(0xFFF97316)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
-private val ErrorRed      = Color(0xFFEF4444)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,17 +50,17 @@ fun SettingsScreen(
             containerColor = CardBg,
             titleContentColor = TextPrimary,
             textContentColor = TextSecondary,
-            title = { Text("Cerrar Sesión", fontWeight = FontWeight.Bold) },
-            text = { Text("¿Estás seguro de que quieres abandonar la base?") },
+            title = { Text(stringResource(R.string.settings_logout_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.settings_logout_message)) },
             confirmButton = {
                 TextButton(onClick = { 
                     showLogoutDialog = false
                     viewModel.cerrarSesion()
                     onLogoutSuccess() 
-                }) { Text("Cerrar Sesión", color = ErrorRed) }
+                }) { Text(stringResource(R.string.settings_logout_confirm), color = ErrorRed) }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) { Text("Cancelar", color = NeonCyan) }
+                TextButton(onClick = { showLogoutDialog = false }) { Text(stringResource(R.string.settings_cancel), color = NeonCyan) }
             }
         )
     }
@@ -80,12 +69,12 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showEditProfileDialog = false },
             containerColor = CardBg,
-            title = { Text("Editar Perfil", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.settings_edit_title), color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = nuevoNombre,
                     onValueChange = { nuevoNombre = it },
-                    label = { Text("Nombre Completo") },
+                    label = { Text(stringResource(R.string.settings_edit_name_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = NeonCyan,
@@ -104,7 +93,7 @@ fun SettingsScreen(
                         viewModel.actualizarNombre(nuevoNombre)
                         showEditProfileDialog = false
                     }
-                }) { Text("Guardar", color = NeonCyan) }
+                }) { Text(stringResource(R.string.settings_edit_save), color = NeonCyan) }
             }
         )
     }
@@ -113,12 +102,12 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showChangePasswordDialog = false },
             containerColor = CardBg,
-            title = { Text("Cambiar Contraseña", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.settings_password_title), color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = nuevaPassword,
                     onValueChange = { nuevaPassword = it },
-                    label = { Text("Nueva Contraseña") },
+                    label = { Text(stringResource(R.string.settings_password_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = NeonCyan,
@@ -136,7 +125,7 @@ fun SettingsScreen(
                         showChangePasswordDialog = false
                         nuevaPassword = ""
                     }
-                }) { Text("Actualizar", color = NeonCyan) }
+                }) { Text(stringResource(R.string.settings_password_update), color = NeonCyan) }
             }
         )
     }
@@ -146,7 +135,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showGoalDialog = false },
             containerColor = CardBg,
-            title = { Text("Meta Diaria de XP", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.settings_daily_title), color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     goals.forEach { goal ->
@@ -173,7 +162,7 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showGoalDialog = false }) { Text("Cerrar", color = NeonCyan) }
+                TextButton(onClick = { showGoalDialog = false }) { Text(stringResource(R.string.settings_daily_close), color = NeonCyan) }
             }
         )
     }
@@ -197,16 +186,16 @@ fun SettingsScreen(
                 Spacer(Modifier.height(22.dp))
 
                 // CUENTA
-                SettingsSectionLabel("Cuenta", NeonCyan)
+                SettingsSectionLabel(stringResource(R.string.settings_section_account), NeonCyan)
                 Spacer(Modifier.height(10.dp))
                 SettingsCard {
-                    AccountRow(emoji = "👤", title = "Usuario", subtitle = usuario?.name ?: "Nombre no definido") {
+                    AccountRow(emoji = "👤", title = stringResource(R.string.settings_account_user_title), subtitle = usuario?.name ?: stringResource(R.string.settings_account_user_sub)) {
                         showEditProfileDialog = true
                     }
                     SettingsDivider()
-                    AccountRow(emoji = "✉️", title = "Email", subtitle = usuario?.email ?: "Email no definido")
+                    AccountRow(emoji = "✉️", title = stringResource(R.string.settings_account_email_title), subtitle = usuario?.email ?: stringResource(R.string.settings_account_email_sub))
                     SettingsDivider()
-                    AccountRow(emoji = "🔐", title = "Cambiar Contraseña", subtitle = null, tint = SunYellow) {
+                    AccountRow(emoji = "🔐", title = stringResource(R.string.settings_account_password_title), subtitle = null, tint = SunYellow) {
                         showChangePasswordDialog = true
                     }
                 }
@@ -214,22 +203,22 @@ fun SettingsScreen(
                 Spacer(Modifier.height(22.dp))
 
                 // NOTIFICACIONES
-                SettingsSectionLabel("Notificaciones", NeonCyan)
+                SettingsSectionLabel(stringResource(R.string.settings_section_notifications), NeonCyan)
                 Spacer(Modifier.height(10.dp))
                 SettingsCard {
-                    ToggleRow("🔔", "Notificaciones Fuera de la App", NeonCyan.copy(alpha=0.12f), usuario?.notificationsEnabled ?: true) { 
+                    ToggleRow("🔔", stringResource(R.string.settings_notif_app), NeonCyan.copy(alpha=0.12f), usuario?.notificationsEnabled ?: true) { 
                         viewModel.toggleNotificaciones(it) 
                     }
                     SettingsDivider()
-                    ToggleRow("🔥", "Notificaciones de Rachas", CoralOrange.copy(0.15f), usuario?.streakNotificationsEnabled ?: true) {
+                    ToggleRow("🔥", stringResource(R.string.settings_notif_streak), CoralOrange.copy(0.15f), usuario?.streakNotificationsEnabled ?: true) {
                         viewModel.toggleStreakNotifications(it)
                     }
                     SettingsDivider()
-                    ToggleRow("🔊", "Sonidos en la App", AccentBlue.copy(0.15f), usuario?.soundsEnabled ?: true) {
+                    ToggleRow("🔊", stringResource(R.string.settings_notif_sounds), AccentBlue.copy(0.15f), usuario?.soundsEnabled ?: true) {
                         viewModel.toggleSounds(it)
                     }
                     SettingsDivider()
-                    ToggleRow("📧", "Notificaciones de Gmail", Color(0xFF22C55E).copy(0.12f), usuario?.emailNotificationsEnabled ?: false) {
+                    ToggleRow("📧", stringResource(R.string.settings_notif_email), Color(0xFF22C55E).copy(0.12f), usuario?.emailNotificationsEnabled ?: false) {
                         viewModel.toggleEmailNotifications(it)
                     }
                 }
@@ -237,12 +226,12 @@ fun SettingsScreen(
                 Spacer(Modifier.height(22.dp))
 
                 // CONFIGURACIÓN DE CHAT
-                SettingsSectionLabel("Configuración de IA", NeonCyan)
+                SettingsSectionLabel(stringResource(R.string.settings_section_ai), NeonCyan)
                 Spacer(Modifier.height(10.dp))
                 SettingsCard {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Tamaño del texto", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.settings_ai_text_size), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text("${(usuario?.chatTextSize ?: 16f).roundToInt()} sp", color = TextSecondary, fontSize = 11.sp)
                         }
                         Slider(
@@ -258,7 +247,7 @@ fun SettingsScreen(
                         )
                     }
                     SettingsDivider()
-                    ToggleRow("💡", "Ideas de Chat IA", NeonCyan.copy(0.12f), usuario?.showAiChatIdeas ?: true) {
+                    ToggleRow("💡", stringResource(R.string.settings_ai_ideas), NeonCyan.copy(0.12f), usuario?.showAiChatIdeas ?: true) {
                         viewModel.toggleShowAiChatIdeas(it)
                     }
                 }
@@ -266,18 +255,18 @@ fun SettingsScreen(
                 Spacer(Modifier.height(22.dp))
 
                 // APRENDIZAJE
-                SettingsSectionLabel("Aprendizaje y Estilo", NeonCyan)
+                SettingsSectionLabel(stringResource(R.string.settings_section_learning), NeonCyan)
                 Spacer(Modifier.height(10.dp))
                 SettingsCard {
-                    AccountRow(emoji = "🌐", title = "Idioma a aprender", subtitle = usuario?.selectedLang?.name ?: "No seleccionado", tint = SunYellow) {
+                    AccountRow(emoji = "🌐", title = stringResource(R.string.settings_learning_language), subtitle = usuario?.selectedLang?.name ?: stringResource(R.string.settings_learning_language_sub), tint = SunYellow) {
                         onNavigateToLanguage()
                     }
                     SettingsDivider()
-                    AccountRow(emoji = "🎯", title = "Metas de Aprendizaje", subtitle = "${usuario?.dailyGoalXp ?: 50} XP diarios") {
+                    AccountRow(emoji = "🎯", title = stringResource(R.string.settings_learning_goals), subtitle = "${usuario?.dailyGoalXp ?: 50} XP diarios") {
                         showGoalDialog = true
                     }
                     SettingsDivider()
-                    ToggleRow("🌙", "Modo Oscuro", Color(0xFF8B5CF6).copy(0.15f), usuario?.darkModeEnabled ?: false) {
+                    ToggleRow("🌙", stringResource(R.string.settings_learning_dark_mode), Color(0xFF8B5CF6).copy(0.15f), usuario?.darkModeEnabled ?: false) {
                         viewModel.toggleDarkMode(it)
                     }
                 }
@@ -285,12 +274,12 @@ fun SettingsScreen(
                 Spacer(Modifier.height(22.dp))
 
                 // SOPORTE
-                SettingsSectionLabel("Soporte", TextSecondary)
+                SettingsSectionLabel(stringResource(R.string.settings_section_support), TextSecondary)
                 Spacer(Modifier.height(10.dp))
                 SettingsCard {
-                    AccountRow(emoji = "❓", title = "Ayuda / FAQ", subtitle = null)
+                    AccountRow(emoji = "❓", title = stringResource(R.string.settings_support_help), subtitle = null)
                     SettingsDivider()
-                    AccountRow(emoji = "⚖️", title = "Términos y Condiciones", subtitle = null) {
+                    AccountRow(emoji = "⚖️", title = stringResource(R.string.settings_support_terms), subtitle = null) {
                         onNavigateToTerms()
                     }
                 }
@@ -298,7 +287,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(32.dp))
 
                 // ZONA DE PELIGRO
-                SettingsSectionLabel("Zona de Peligro", ErrorRed)
+                SettingsSectionLabel(stringResource(R.string.settings_section_danger), ErrorRed)
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showLogoutDialog = true },
@@ -311,7 +300,7 @@ fun SettingsScreen(
                             Icon(Icons.Outlined.Logout, null, tint = ErrorRed, modifier = Modifier.size(18.dp))
                         }
                         Spacer(Modifier.width(12.dp))
-                        Text("Cerrar Sesión", color = ErrorRed, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.settings_danger_logout), color = ErrorRed, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Icon(Icons.Outlined.ChevronRight, null, tint = ErrorRed.copy(0.5f), modifier = Modifier.size(18.dp))
                     }
                 }
@@ -332,10 +321,10 @@ fun SettingsTopBar(onBack: () -> Unit) {
             modifier = Modifier.size(36.dp).background(Color.White.copy(alpha = 0.1f), CircleShape).clickable(onClick = onBack),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = TextPrimary, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_back_content_desc), tint = TextPrimary, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(14.dp))
-        Text("Ajustes", color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+        Text(stringResource(R.string.settings_title), color = TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
@@ -355,13 +344,13 @@ fun AppBrandSection() {
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_principal),
-                    contentDescription = "Logo",
+                    contentDescription = stringResource(R.string.settings_logo_content_desc),
                     modifier = Modifier.padding(14.dp)
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text("LinguaLeap", color = NeonCyan, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            Text("VERSIÓN 1.0.0", color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.app_name), color = NeonCyan, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text(stringResource(R.string.settings_version), color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

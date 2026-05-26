@@ -17,6 +17,12 @@ class TtsManager private constructor(context: Context) {
         }
     }
 
+    fun speak(text: String, locale: Locale = Locale.US) {
+        if (!isInitialized) return
+        tts?.language = locale
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
+    }
+
     fun speakSmart(text: String) {
         if (!isInitialized) return
         val segments = text.split(Regex("[\'\"“”]")).filter { it.isNotBlank() }

@@ -15,17 +15,9 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import com.lingualeap.data.model.User
-
-// ── COLOR PALETTE GALAXY ─────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 @Composable
 fun VistaRepaso(
@@ -50,14 +42,15 @@ fun VistaRepaso(
         // ── HEADER ──
         RepasoHeader(
             errorCount = usuario?.wrongQuestionsIds?.size ?: 0,
-            lessonCount = usuario?.completedLessons?.size ?: 0
+            lessonCount = usuario?.completedLessons?.size ?: 0,
+            streakDays = usuario?.streakDays ?: 0
         )
 
         Spacer(Modifier.height(26.dp))
 
         // ── ACCIONES RÁPIDAS ──
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            SectionLabel("TU PROGRESO")
+            SectionLabel(stringResource(R.string.review_section_progress))
             Spacer(Modifier.height(14.dp))
 
             Row(
@@ -66,8 +59,8 @@ fun VistaRepaso(
             ) {
                 ActionCard(
                     emoji = "❌",
-                    title = "Repaso de Errores",
-                    subtitle = "Corrige tus fallos",
+                    title = stringResource(R.string.review_error_card_title),
+                    subtitle = stringResource(R.string.review_error_card_subtitle),
                     badge = "${usuario?.wrongQuestionsIds?.size ?: 0} pendientes",
                     gradientColors = listOf(Color(0xFF1E3A8A), AccentBlue),
                     onClick = onStart,
@@ -75,8 +68,8 @@ fun VistaRepaso(
                 )
                 ActionCard(
                     emoji = "⭐",
-                    title = "Mis Favoritos",
-                    subtitle = "Tus guardados",
+                    title = stringResource(R.string.review_fav_card_title),
+                    subtitle = stringResource(R.string.review_fav_card_subtitle),
                     badge = "${usuario?.favoriteWordsIds?.size ?: 0} palabras",
                     gradientColors = listOf(Color(0xFF1E3A4A), Color(0xFF0E7490)),
                     onClick = onFavorites,
@@ -89,7 +82,7 @@ fun VistaRepaso(
 
         // ── CATEGORÍAS ──
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            SectionLabel("TEMAS ESPECÍFICOS")
+            SectionLabel(stringResource(R.string.review_section_specific))
             Spacer(Modifier.height(14.dp))
 
             val categorias = listOf(
@@ -122,7 +115,7 @@ fun VistaRepaso(
 }
 
 @Composable
-fun RepasoHeader(errorCount: Int, lessonCount: Int) {
+fun RepasoHeader(errorCount: Int, lessonCount: Int, streakDays: Int = 0) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -147,8 +140,8 @@ fun RepasoHeader(errorCount: Int, lessonCount: Int) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Repaso 📖", color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Refuerza tu conocimiento", color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.review_title), color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.review_subtitle), color = TextSecondary, fontSize = 13.sp)
                 }
                 Surface(
                     color = NeonCyan.copy(alpha = 0.12f),
@@ -156,7 +149,7 @@ fun RepasoHeader(errorCount: Int, lessonCount: Int) {
                     border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.3f))
                 ) {
                     Text(
-                        "INGLÉS",
+                        stringResource(R.string.review_language_chip),
                         color = NeonCyan,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
@@ -168,9 +161,9 @@ fun RepasoHeader(errorCount: Int, lessonCount: Int) {
             Spacer(Modifier.height(24.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MiniStatBox(value = "$errorCount", label = "ERRORES", modifier = Modifier.weight(1f))
-                MiniStatBox(value = "$lessonCount", label = "LECCIONES", modifier = Modifier.weight(1f))
-                MiniStatBox(value = "85%", label = "PRECISIÓN", modifier = Modifier.weight(1f))
+                MiniStatBox(value = "$errorCount", label = stringResource(R.string.review_stat_errors), modifier = Modifier.weight(1f))
+                MiniStatBox(value = "$lessonCount", label = stringResource(R.string.review_stat_lessons), modifier = Modifier.weight(1f))
+                MiniStatBox(value = "🔥 $streakDays", label = stringResource(R.string.review_stat_streak), modifier = Modifier.weight(1f))
             }
         }
     }

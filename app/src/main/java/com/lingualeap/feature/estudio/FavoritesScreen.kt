@@ -1,6 +1,6 @@
 package com.lingualeap.feature.estudio
 
-import android.speech.tts.TextToSpeech
+import com.lingualeap.util.TtsManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,13 +25,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.ui.theme.LinguaColors
+import com.lingualeap.R
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import androidx.compose.ui.res.stringResource
+import com.lingualeap.feature.autenticacion.GamificationViewModel
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
     authViewModel: AuthViewModel,
+    gamificationViewModel: GamificationViewModel,
     onNavigateToPractice: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
@@ -39,19 +43,12 @@ fun FavoritesScreen(
     val favoritos = usuarioActual?.favoriteWordsIds ?: emptyList()
     
     val context = LocalContext.current
-    val tts = remember { TextToSpeech(context) { _ -> } }
-    
-    DisposableEffect(Unit) {
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
-    }
+    val tts = TtsManager.getInstance(context)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mis Favoritos", fontWeight = FontWeight.Black) },
+                title = { Text(stringResource(R.string.favorites_title), fontWeight = FontWeight.Black) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
@@ -60,7 +57,7 @@ fun FavoritesScreen(
                 actions = {
                     if (favoritos.isNotEmpty()) {
                         IconButton(onClick = onNavigateToPractice) {
-                            Icon(Icons.Rounded.Style, contentDescription = "Practicar", tint = LinguaColors.Primary)
+                            Icon(Icons.Rounded.Style, contentDescription = stringResource(R.string.favorites_practice_content_desc), tint = LinguaColors.Primary)
                         }
                     }
                 }
@@ -72,7 +69,7 @@ fun FavoritesScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.Favorite, null, tint = Color.LightGray, modifier = Modifier.size(80.dp))
                     Spacer(Modifier.height(16.dp))
-                    Text("Aún no tienes palabras favoritas", color = Color.Gray)
+                    Text(stringResource(R.string.favorites_empty), color = Color.Gray)
                 }
             }
         } else {
@@ -89,7 +86,7 @@ fun FavoritesScreen(
                 ) {
                     Icon(Icons.Rounded.Style, null)
                     Spacer(Modifier.width(12.dp))
-                    Text("PRACTICAR ESTAS PALABRAS", fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.favorites_practice_button), fontWeight = FontWeight.Black)
                 }
 
                 LazyColumn(
@@ -111,8 +108,7 @@ fun FavoritesScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(
                                         onClick = { 
-                                            tts.language = Locale.US
-                                            tts.speak(palabra, TextToSpeech.QUEUE_FLUSH, null, null)
+                                            tts.speak(palabra, Locale.US)
                                         },
                                         modifier = Modifier.background(LinguaColors.Primary.copy(alpha = 0.1f), CircleShape).size(40.dp)
                                     ) {
@@ -121,7 +117,7 @@ fun FavoritesScreen(
                                     Spacer(Modifier.width(16.dp))
                                     Text(palabra, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                 }
-                                IconButton(onClick = { authViewModel.toggleFavoriteWord(palabra) }) {
+                                IconButton(onClick = { gamificationViewModel.toggleFavoriteWord(palabra) }) {
                                     Icon(Icons.Rounded.Delete, null, tint = Color.Red.copy(alpha = 0.6f))
                                 }
                             }

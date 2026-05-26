@@ -7,7 +7,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -18,15 +21,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingualeap.data.model.Lesson
 import com.lingualeap.feature.iaconsultas.*
 import com.lingualeap.feature.autenticacion.AuthViewModel
+import com.lingualeap.feature.autenticacion.RankingViewModel
 import com.lingualeap.feature.lecciones.LessonsViewModel
 import com.lingualeap.feature.perfil.ProfileScreen
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 
-// Colores del tema Galaxy para la navegación
-private val SurfaceBg     = Color(0xFF0A1628)
-private val CardBg        = Color(0xFF1E2D4F)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val TextSecondary = Color(0xFF94A3B8)
+import com.lingualeap.R
+import com.lingualeap.ui.theme.*
 
 data class MenuTab(val titulo: String, val icon: ImageVector, val id: Int)
 
@@ -34,6 +36,7 @@ data class MenuTab(val titulo: String, val icon: ImageVector, val id: Int)
 @Composable
 fun HomeScreen(
     viewModel: AuthViewModel,
+    rankingViewModel: RankingViewModel,
     lessonsViewModel: LessonsViewModel,
     aiViewModel: AIViewModel,
     onStartLesson: (Lesson) -> Unit,
@@ -52,8 +55,18 @@ fun HomeScreen(
 ) {
     val usuarioActual by viewModel.usuarioActual.collectAsStateWithLifecycle()
     val lecciones by lessonsViewModel.lecciones.collectAsStateWithLifecycle()
+    val leccionesCargando by lessonsViewModel.cargando.collectAsStateWithLifecycle()
     var seccionActiva by remember { mutableIntStateOf(0) }
     var mostrarConsultasIA by remember { mutableStateOf(false) }
+
+    val notificacionesPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(Unit) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            notificacionesPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Scaffold(
         containerColor = SurfaceBg, // Fondo oscuro Galaxy
@@ -64,7 +77,7 @@ fun HomeScreen(
                     containerColor = NeonCyan,
                     contentColor = SurfaceBg,
                     shape = CircleShape
-                ) { Icon(Icons.Rounded.AutoAwesome, "Consultar IA") }
+                ) { Icon(Icons.Rounded.AutoAwesome, stringResource(R.string.home_fab_ia_content_desc)) }
             }
         },
         bottomBar = {
@@ -80,10 +93,10 @@ fun HomeScreen(
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             ) {
                 val menuTabs = listOf(
-                    MenuTab("Inicio", Icons.Rounded.Home, 0),
-                    MenuTab("Repaso", Icons.Rounded.AutoStories, 1),
-                    MenuTab("Ranking", Icons.Rounded.EmojiEvents, 2),
-                    MenuTab("Perfil", Icons.Rounded.Person, 3)
+                    MenuTab(stringResource(R.string.home_tab_inicio), Icons.Rounded.Home, 0),
+                    MenuTab(stringResource(R.string.home_tab_repaso), Icons.Rounded.AutoStories, 1),
+                    MenuTab(stringResource(R.string.home_tab_ranking), Icons.Rounded.EmojiEvents, 2),
+                    MenuTab(stringResource(R.string.home_tab_perfil), Icons.Rounded.Person, 3)
                 )
                 menuTabs.forEach { tab ->
                     val selected = seccionActiva == tab.id
@@ -112,7 +125,19 @@ fun HomeScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             when (seccionActiva) {
-                0 -> VistaInicio(usuarioActual, lecciones, onNavigateToSettings, onStartLesson)
+                0 -> {
+                    if (leccionesCargando && lecciones.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(color = NeonCyan)
+                                Spacer(Modifier.height(12.dp))
+                                Text(stringResource(R.string.home_loading), color = TextSecondary, fontSize = 14.sp)
+                            }
+                        }
+                    } else {
+                        VistaInicio(usuarioActual, lecciones, onNavigateToSettings, onStartLesson)
+                    }
+                }
                 1 -> VistaRepaso(
                     usuario = usuarioActual,
                     onStart = onStartRepaso,
@@ -126,7 +151,7 @@ fun HomeScreen(
                     onRopa = onNavigateToRopa,
                     onFrases = onNavigateToFrases
                 )
-                2 -> VistaRanking(viewModel)
+                2 -> RankingTab(rankingViewModel, usuarioActual)
                 3 -> ProfileScreen(usuarioActual, onNavigateToSettings, onLogout)
             }
         }

@@ -105,8 +105,7 @@ fun LoginScreen(
                 label = stringResource(id = R.string.login_email_label),
                 placeholder = stringResource(id = R.string.login_email_placeholder),
                 keyboardType = KeyboardType.Email,
-                errorMessage =
-                        if (errorMessage?.contains("correo", true) == true) errorMessage else null
+                errorMessage = errorMessage?.takeIf { it.startsWith("EMAIL:") }?.removePrefix("EMAIL:")
         )
 
         Spacer(Modifier.height(LinguaSpacing.Medium))
@@ -120,28 +119,30 @@ fun LoginScreen(
                 label = stringResource(id = R.string.login_password_label),
                 placeholder = stringResource(id = R.string.login_password_placeholder),
                 isPassword = true,
-                errorMessage =
-                        if (errorMessage?.contains("contraseña", true) == true) errorMessage
-                        else null
+                errorMessage = errorMessage?.takeIf { it.startsWith("PASSWORD:") }?.removePrefix("PASSWORD:")
         )
 
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            TextButton(onClick = { /* TODO */}) {
+            TextButton(onClick = { viewModel.enviarRestablecerContrasena(email.trim()) }) {
                 Text(
-                        text = stringResource(id = R.string.login_forgot_password),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                    text = stringResource(id = R.string.login_forgot_password),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
-        if (errorMessage != null &&
-                        !errorMessage.contains("correo", true) &&
-                        !errorMessage.contains("contraseña", true)
-        ) {
+        val generalError = errorMessage?.let {
+            when {
+                it.startsWith("GENERAL:") -> it.removePrefix("GENERAL:")
+                !it.startsWith("EMAIL:") && !it.startsWith("PASSWORD:") -> it
+                else -> null
+            }
+        }
+        if (generalError != null) {
             Text(
-                    text = errorMessage,
+                    text = generalError,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,

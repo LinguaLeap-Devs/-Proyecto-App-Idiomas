@@ -10,39 +10,29 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lingualeap.R
+import com.lingualeap.data.model.RankingFilter
 import com.lingualeap.data.model.User
-import com.lingualeap.feature.autenticacion.AuthViewModel
+import com.lingualeap.feature.autenticacion.RankingViewModel
+import com.lingualeap.ui.theme.*
 
-// ─── Colors Galaxy ────────────────────────────────────────────────────────────
-private val DeepNavy      = Color(0xFF0D1B3E)
-private val RoyalBlue     = Color(0xFF1A3A7A)
-private val AccentBlue    = Color(0xFF2D7DD2)
-private val NeonCyan      = Color(0xFF00D4FF)
-private val SunYellow     = Color(0xFFFBBF24)
-private val CoralOrange   = Color(0xFFF97316)
-private val CardBg        = Color(0xFF1E2D4F)
-private val SurfaceBg     = Color(0xFF0A1628)
-private val TextPrimary   = Color(0xFFEFF6FF)
-private val TextSecondary = Color(0xFF94A3B8)
-private val BronzeColor   = Color(0xFFCD7F32)
-private val SilverColor   = Color(0xFF94A3B8)
-
-enum class RankingFilter { WEEK, MONTH, ALL_TIME }
 enum class RankingScope { GLOBAL, FRIENDS }
 
 @Composable
-fun VistaRanking(viewModel: AuthViewModel) {
-    val usersRanking by viewModel.rankingUsuarios.collectAsStateWithLifecycle()
-    val usuarioActual by viewModel.usuarioActual.collectAsStateWithLifecycle()
+fun RankingTab(rankingViewModel: RankingViewModel, userActual: User?) {
+    val usersRanking by rankingViewModel.rankingUsuarios.collectAsStateWithLifecycle()
+    val usuarioActual = userActual
     var selectedFilter by remember { mutableStateOf(RankingFilter.WEEK) }
     var selectedScope by remember { mutableStateOf(RankingScope.GLOBAL) }
     var showSearchDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.cargarRanking() }
+    LaunchedEffect(selectedFilter) { rankingViewModel.cargarRanking(selectedFilter) }
 
     val displayedRanking = remember(usersRanking, selectedScope, usuarioActual) {
         if (selectedScope == RankingScope.GLOBAL) {
@@ -63,15 +53,14 @@ fun VistaRanking(viewModel: AuthViewModel) {
             .background(SurfaceBg)
             .verticalScroll(rememberScrollState())
     ) {
-        // Header + Tabs
         RankingHeader(
-            selectedTab = selectedFilter,
-            onTabSelected = { selectedFilter = it },
+            selectedFilter = selectedFilter,
+            onFilterSelected = { selectedFilter = it },
             selectedScope = selectedScope,
-            onScopeSelected = { selectedScope = it }
+            onScopeSelected = { selectedScope = it },
+            usuarioActual = usuarioActual
         )
 
-        // Podium Section
         if (top3.isNotEmpty()) {
             PodiumSection(top3 = top3, currentUserId = usuarioActual?.id)
         } else {
@@ -82,13 +71,12 @@ fun VistaRanking(viewModel: AuthViewModel) {
 
         Spacer(Modifier.height(24.dp))
 
-        // Full leaderboard
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(
-                text          = "CLASIFICACIÓN COMPLETA",
-                color         = TextSecondary,
-                fontSize      = 11.sp,
-                fontWeight    = FontWeight.Bold,
+                text = "CLASIFICACIÓN COMPLETA",
+                color = TextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
             Spacer(Modifier.height(12.dp))
@@ -103,7 +91,6 @@ fun VistaRanking(viewModel: AuthViewModel) {
                 Spacer(Modifier.height(8.dp))
             }
 
-            // Placeholder si hay pocos usuarios
             if (displayedRanking.size < 4) {
                 LeaderboardPlaceholderRow(
                     rank = displayedRanking.size + 1,
@@ -113,21 +100,21 @@ fun VistaRanking(viewModel: AuthViewModel) {
 
             Spacer(Modifier.height(16.dp))
 
-            // Motivational banner
             if (usuarioActual != null) {
-                val myRank = displayedRanking.indexOfFirst { it.id == usuarioActual?.id } + 1
+                val myRank = displayedRanking.indexOfFirst { it.id == usuarioActual.id } + 1
                 if (myRank > 0) {
-                    MotivationalBanner(rank = myRank)
+                    MotivationalBanner(rank = myRank, total = displayedRanking.size)
                 }
             }
 
-        Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(30.dp))
         }
     }
 
     if (showSearchDialog) {
         SearchFriendDialog(
-            viewModel = viewModel,
+            rankingViewModel = rankingViewModel,
+            usuarioActual = usuarioActual,
             onDismiss = { showSearchDialog = false }
         )
     }
@@ -135,10 +122,11 @@ fun VistaRanking(viewModel: AuthViewModel) {
 
 @Composable
 fun RankingHeader(
-    selectedTab: RankingFilter,
-    onTabSelected: (RankingFilter) -> Unit,
+    selectedFilter: RankingFilter,
+    onFilterSelected: (RankingFilter) -> Unit,
     selectedScope: RankingScope,
     onScopeSelected: (RankingScope) -> Unit,
+    usuarioActual: User?,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -146,9 +134,9 @@ fun RankingHeader(
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(RoyalBlue, DeepNavy)))
     ) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(170.dp)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(190.dp)) {
             drawCircle(
-                color  = SunYellow.copy(alpha = 0.10f),
+                color = SunYellow.copy(alpha = 0.10f),
                 radius = 150.dp.toPx(),
                 center = Offset(size.width * 0.85f, -30.dp.toPx())
             )
@@ -160,15 +148,19 @@ fun RankingHeader(
                 .padding(horizontal = 18.dp, vertical = 24.dp)
         ) {
             Row(
-                modifier              = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment     = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("🏆 Ranking", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Semana actual", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
+                    Text(stringResource(R.string.ranking_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.ranking_subtitle), color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
                 }
 
+                val leagueEmoji = when (usuarioActual?.currentLeague) {
+                    "CHAMPION" -> "🏆"; "DIAMOND" -> "💎"; "GOLD" -> "🥇"
+                    "SILVER" -> "🥈"; else -> "🥉"
+                }
                 Box(
                     modifier = Modifier
                         .background(
@@ -178,13 +170,12 @@ fun RankingHeader(
                         .border(1.dp, BronzeColor.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
-                    Text("🥉 Liga Bronce", color = BronzeColor, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("$leagueEmoji ${usuarioActual?.currentLeague ?: "BRONCE"}", color = BronzeColor, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
 
             Spacer(Modifier.height(16.dp))
 
-            // -- Pestañas Global / Amigos --
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -193,8 +184,8 @@ fun RankingHeader(
                     .padding(3.dp)
             ) {
                 listOf(
-                    RankingScope.GLOBAL to "🌎 Global",
-                    RankingScope.FRIENDS to "👥 Mis Amigos"
+                    RankingScope.GLOBAL to stringResource(R.string.ranking_scope_global),
+                    RankingScope.FRIENDS to stringResource(R.string.ranking_scope_friends)
                 ).forEach { (scope, label) ->
                     val isSelected = selectedScope == scope
                     Box(
@@ -207,9 +198,9 @@ fun RankingHeader(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text       = label,
-                            color      = if (isSelected) SunYellow else TextSecondary,
-                            fontSize   = 14.sp,
+                            text = label,
+                            color = if (isSelected) SunYellow else TextSecondary,
+                            fontSize = 14.sp,
                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
                         )
                     }
@@ -218,7 +209,6 @@ fun RankingHeader(
 
             Spacer(Modifier.height(12.dp))
 
-            // -- Filtros de Tiempo --
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,24 +217,24 @@ fun RankingHeader(
                     .padding(3.dp)
             ) {
                 listOf(
-                    RankingFilter.WEEK     to "Esta semana",
-                    RankingFilter.MONTH    to "Este mes",
-                    RankingFilter.ALL_TIME to "Histórico"
+                    RankingFilter.WEEK to stringResource(R.string.ranking_filter_week),
+                    RankingFilter.MONTH to stringResource(R.string.ranking_filter_month),
+                    RankingFilter.ALL_TIME to stringResource(R.string.ranking_filter_all)
                 ).forEach { (tab, label) ->
-                    val isSelected = selectedTab == tab
+                    val isSelected = selectedFilter == tab
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (isSelected) NeonCyan.copy(alpha = 0.18f) else Color.Transparent)
-                            .clickable { onTabSelected(tab) }
+                            .clickable { onFilterSelected(tab) }
                             .padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text       = label,
-                            color      = if (isSelected) NeonCyan else TextSecondary,
-                            fontSize   = 12.sp,
+                            text = label,
+                            color = if (isSelected) NeonCyan else TextSecondary,
+                            fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                         )
                     }
@@ -258,60 +248,57 @@ fun RankingHeader(
 fun PodiumSection(top3: List<User>, currentUserId: String?) {
     val crownOffset by rememberInfiniteTransition(label = "crown")
         .animateFloat(
-            initialValue  = 0f,
-            targetValue   = -6f,
+            initialValue = 0f,
+            targetValue = -6f,
             animationSpec = infiniteRepeatable(tween(1800, easing = EaseInOutSine), RepeatMode.Reverse),
-            label         = "crown_y"
+            label = "crown_y"
         )
 
     Row(
-        modifier              = Modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment     = Alignment.Bottom
+        verticalAlignment = Alignment.Bottom
     ) {
-        // 2nd place
         if (top3.size >= 2) {
             PodiumColumn(
-                user         = top3[1],
-                rank         = 2,
-                blockHeight  = 64.dp,
-                blockColor   = Brush.verticalGradient(listOf(SilverColor, Color(0xFF64748B))),
-                avatarSize   = 52.dp,
+                user = top3[1],
+                rank = 2,
+                blockHeight = 64.dp,
+                blockColor = Brush.verticalGradient(listOf(SilverColor, Color(0xFF64748B))),
+                avatarSize = 52.dp,
                 avatarFontSz = 17.sp,
-                isMe         = top3[1].id == currentUserId,
-                modifier     = Modifier.weight(1f)
+                isMe = top3[1].id == currentUserId,
+                modifier = Modifier.weight(1f)
             )
         }
 
-        // 1st place
         if (top3.isNotEmpty()) {
             PodiumColumn(
-                user         = top3[0],
-                rank         = 1,
-                blockHeight  = 88.dp,
-                blockColor   = Brush.verticalGradient(listOf(SunYellow, Color(0xFFD97706))),
-                avatarSize   = 64.dp,
+                user = top3[0],
+                rank = 1,
+                blockHeight = 88.dp,
+                blockColor = Brush.verticalGradient(listOf(SunYellow, Color(0xFFD97706))),
+                avatarSize = 64.dp,
                 avatarFontSz = 20.sp,
-                showCrown    = true,
-                crownOffset  = crownOffset,
-                isMe         = top3[0].id == currentUserId,
-                modifier     = Modifier.weight(1f)
+                showCrown = true,
+                crownOffset = crownOffset,
+                isMe = top3[0].id == currentUserId,
+                modifier = Modifier.weight(1f)
             )
         }
 
-        // 3rd place
         if (top3.size >= 3) {
             PodiumColumn(
-                user         = top3[2],
-                rank         = 3,
-                blockHeight  = 50.dp,
-                blockColor   = Brush.verticalGradient(listOf(BronzeColor, Color(0xFF92400E))),
-                avatarSize   = 48.dp,
+                user = top3[2],
+                rank = 3,
+                blockHeight = 50.dp,
+                blockColor = Brush.verticalGradient(listOf(BronzeColor, Color(0xFF92400E))),
+                avatarSize = 48.dp,
                 avatarFontSz = 15.sp,
-                isMe         = top3[2].id == currentUserId,
-                modifier     = Modifier.weight(1f)
+                isMe = top3[2].id == currentUserId,
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -331,14 +318,12 @@ fun PodiumColumn(
     isMe: Boolean = false
 ) {
     val borderColor = when(rank) {
-        1 -> SunYellow
-        2 -> SilverColor
-        else -> BronzeColor
+        1 -> SunYellow; 2 -> SilverColor; else -> BronzeColor
     }
 
     Column(
-        modifier              = modifier,
-        horizontalAlignment   = Alignment.CenterHorizontally
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (showCrown) {
             Text(text = "👑", fontSize = 22.sp, modifier = Modifier.offset(y = crownOffset.dp))
@@ -367,7 +352,7 @@ fun PodiumColumn(
                         .background(SunYellow, RoundedCornerShape(6.dp))
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
-                    Text("TÚ", color = DeepNavy, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.ranking_you_badge), color = DeepNavy, fontSize = 8.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -375,11 +360,11 @@ fun PodiumColumn(
         Spacer(Modifier.height(7.dp))
         Text(
             user.name.split(" ").firstOrNull() ?: "",
-            color      = if (rank == 1) SunYellow else TextPrimary,
-            fontSize   = 12.sp,
+            color = if (rank == 1) SunYellow else TextPrimary,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            maxLines   = 1,
-            overflow   = TextOverflow.Ellipsis
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text("${user.totalXp} XP", color = if (rank == 1) SunYellow else TextSecondary, fontSize = 11.sp)
 
@@ -407,9 +392,9 @@ fun LeaderboardRow(
     modifier: Modifier = Modifier
 ) {
     val progress by animateFloatAsState(
-        targetValue   = if (maxXp > 0) user.totalXp.toFloat() / maxXp else 0f,
+        targetValue = if (maxXp > 0) user.totalXp.toFloat() / maxXp else 0f,
         animationSpec = tween(1000, easing = EaseOutCubic),
-        label         = "lb_progress"
+        label = "lb_progress"
     )
 
     val containerBg = if (isMe) NeonCyan.copy(alpha = 0.08f) else CardBg
@@ -425,11 +410,11 @@ fun LeaderboardRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text       = "$rank",
-            color      = if (rank == 1) SunYellow else TextSecondary,
-            fontSize   = 14.sp,
+            text = "$rank",
+            color = if (rank == 1) SunYellow else TextSecondary,
+            fontSize = 14.sp,
             fontWeight = FontWeight.ExtraBold,
-            modifier   = Modifier.width(22.dp)
+            modifier = Modifier.width(22.dp)
         )
 
         Spacer(Modifier.width(10.dp))
@@ -448,7 +433,7 @@ fun LeaderboardRow(
                 Text(user.name, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (isMe) {
                     Spacer(Modifier.width(6.dp))
-                    Text("· Tú", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ranking_you_badge), color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(5.dp))
@@ -470,7 +455,7 @@ fun LeaderboardRow(
 
 @Composable
 fun LeaderboardPlaceholderRow(
-    rank: Int, 
+    rank: Int,
     onInviteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -480,9 +465,7 @@ fun LeaderboardPlaceholderRow(
             .clip(RoundedCornerShape(14.dp))
             .background(CardBg.copy(alpha = 0.45f))
             .border(1.dp, Color.White.copy(alpha = 0.04f), RoundedCornerShape(14.dp))
-            .clickable {
-                onInviteClick()
-            }
+            .clickable { onInviteClick() }
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -492,17 +475,17 @@ fun LeaderboardPlaceholderRow(
             Text("?", color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
-        Text("Invita a un amigo", color = TextSecondary.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.ranking_invite_placeholder), color = TextSecondary.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text("— XP", color = Color(0xFF475569), fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-fun MotivationalBanner(rank: Int, modifier: Modifier = Modifier) {
+fun MotivationalBanner(rank: Int, total: Int, modifier: Modifier = Modifier) {
     val message = when(rank) {
-        1 -> "¡Vas en primer lugar! 🎯" to "Mantén tu racha para conservar el #1 esta semana."
-        in 2..3 -> "¡Estás en el podio! 🏆" to "¡Sigue así para alcanzar el primer puesto!"
-        else -> "¡Sigue practicando! ⚡" to "Estás en el puesto #$rank. ¡Tú puedes subir más!"
+        1 -> stringResource(R.string.ranking_motivation_1_title) to stringResource(R.string.ranking_motivation_1_sub)
+        in 2..3 -> stringResource(R.string.ranking_motivation_2_title) to stringResource(R.string.ranking_motivation_2_sub)
+        else -> stringResource(R.string.ranking_motivation_3_title) to stringResource(R.string.ranking_motivation_3_sub, rank)
     }
 
     Row(
@@ -525,15 +508,17 @@ fun MotivationalBanner(rank: Int, modifier: Modifier = Modifier) {
 
 @Composable
 fun SearchFriendDialog(
-    viewModel: AuthViewModel,
+    rankingViewModel: RankingViewModel,
+    usuarioActual: User?,
     onDismiss: () -> Unit
 ) {
-    val searchResults by viewModel.resultadosBusqueda.collectAsStateWithLifecycle()
+    val searchResults by rankingViewModel.resultadosBusqueda.collectAsStateWithLifecycle()
+    val loading by rankingViewModel.cargandoBusqueda.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
-    val usuarioActual by viewModel.usuarioActual.collectAsStateWithLifecycle()
+    var searchTriggered by remember { mutableStateOf(false) }
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = {
-        viewModel.limpiarBusqueda()
+    Dialog(onDismissRequest = {
+        rankingViewModel.limpiarBusqueda()
         onDismiss()
     }) {
         Box(
@@ -545,17 +530,23 @@ fun SearchFriendDialog(
                 .padding(20.dp)
         ) {
             Column {
-                Text("Buscar amigos", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.ranking_search_title), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
-                
+
                 OutlinedTextField(
                     value = searchQuery,
-                    onValueChange = { 
+                    onValueChange = {
                         searchQuery = it
-                        viewModel.buscarUsuarios(it)
+                        searchTriggered = false
+                        if (it.length >= 2) {
+                            searchTriggered = true
+                            rankingViewModel.buscarUsuarios(it)
+                        } else {
+                            rankingViewModel.limpiarBusqueda()
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Escribe un nombre...", color = TextSecondary) },
+                    placeholder = { Text(stringResource(R.string.ranking_search_placeholder), color = TextSecondary) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = NeonCyan,
                         unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
@@ -569,61 +560,63 @@ fun SearchFriendDialog(
 
                 Spacer(Modifier.height(16.dp))
 
-                if (searchResults.isEmpty() && searchQuery.isNotBlank()) {
-                    Text("No se encontraron usuarios", color = TextSecondary, fontSize = 14.sp)
+                if (loading) {
+                    Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = NeonCyan)
+                    }
+                } else if (searchResults.isEmpty() && searchTriggered && searchQuery.length >= 2) {
+                    Text(stringResource(R.string.ranking_search_empty), color = TextSecondary, fontSize = 14.sp)
                 }
 
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier.heightIn(max = 300.dp)
-                ) {
-                    items(searchResults.size) { index ->
-                        val user = searchResults[index]
-                        val isFriend = usuarioActual?.friendsIds?.contains(user.id) == true
-                        
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CardBg)
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(modifier = Modifier.size(40.dp).background(Color(0xFF475569), CircleShape), contentAlignment = Alignment.Center) {
-                                Text(user.avatarInitials, color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(user.name, color = TextPrimary, fontWeight = FontWeight.Bold)
-                                Text("${user.totalXp} XP", color = NeonCyan, fontSize = 12.sp)
-                            }
-                            
-                            if (isFriend) {
-                                Text("Añadido", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            } else {
-                                Button(
-                                    onClick = { viewModel.agregarAmigo(user.id) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text("Añadir", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (searchResults.isNotEmpty()) {
+                    Column(modifier = Modifier.heightIn(max = 300.dp)) {
+                        searchResults.forEach { user ->
+                            val isFriend = usuarioActual?.friendsIds?.contains(user.id) == true
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(CardBg)
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(modifier = Modifier.size(40.dp).background(Color(0xFF475569), CircleShape), contentAlignment = Alignment.Center) {
+                                    Text(user.avatarInitials, color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(user.name, color = TextPrimary, fontWeight = FontWeight.Bold)
+                                    Text("${user.totalXp} XP", color = NeonCyan, fontSize = 12.sp)
+                                }
+
+                                if (isFriend) {
+                                    Text(stringResource(R.string.ranking_search_added), color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                } else {
+                                    Button(
+                                        onClick = { rankingViewModel.agregarAmigo(user.id) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(stringResource(R.string.ranking_search_add), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                
+
                 Spacer(Modifier.height(16.dp))
-                
+
                 TextButton(
-                    onClick = { 
-                        viewModel.limpiarBusqueda()
+                    onClick = {
+                        rankingViewModel.limpiarBusqueda()
                         onDismiss()
                     },
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("Cerrar", color = NeonCyan)
+                    Text(stringResource(R.string.ranking_dialog_close), color = NeonCyan)
                 }
             }
         }
