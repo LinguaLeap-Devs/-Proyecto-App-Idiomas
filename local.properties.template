@@ -1,0 +1,8 @@
+# Archivo de plantilla para configuración local
+# Copia este contenido a un archivo llamado 'local.properties' y coloca tu clave real.
+
+# SDK Location (esto lo suele poner Android Studio solo)
+# sdk.dir=C\:\\Users\\USUARIO\\AppData\\Local\\Android\\Sdk
+
+# Clave de Gemini API (Obtenla en aistudio.google.com)
+GEMINI_API_KEY=PON_AQUI_TU_CLAVE_GEMINI
