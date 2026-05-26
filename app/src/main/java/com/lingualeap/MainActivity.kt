@@ -95,6 +95,9 @@ sealed class Screen(val route: String) {
     object Lesson : Screen("lesson/{lessonId}") {
         fun createRoute(lessonId: Int) = "lesson/$lessonId"
     }
+    object Chest : Screen("chest/{chestId}") {
+        fun createRoute(chestId: Int) = "chest/$chestId"
+    }
 }
 
 @Composable
@@ -173,7 +176,13 @@ fun LinguaLeapApp() {
                 viewModel = authViewModel,
                 lessonsViewModel = lessonsViewModel,
                 aiViewModel = aiViewModel,
-                onStartLesson = { lesson -> navController.navigate(Screen.Lesson.createRoute(lesson.id)) },
+                onStartLesson = { lesson -> 
+                    if (lesson.id == 4) { // Chest ID logic from HomeTab
+                        navController.navigate(Screen.Chest.createRoute(lesson.id))
+                    } else {
+                        navController.navigate(Screen.Lesson.createRoute(lesson.id))
+                    }
+                },
                 onStartRepaso = { navController.navigate(Screen.Repaso.route) },
                 onNavigateToFavorites = { navController.navigate(Screen.Favorites.route) },
                 onNavigateToViajes = { navController.navigate(Screen.Glossary.createRoute("viajes")) },
@@ -272,6 +281,20 @@ fun LinguaLeapApp() {
                     onClose = { navController.popBackStack() }
                 )
             }
+        }
+        composable(
+            route = Screen.Chest.route,
+            arguments = listOf(navArgument("chestId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val chestId = backStackEntry.arguments?.getInt("chestId") ?: 0
+            ChestScreen(
+                chestId = chestId,
+                onClaimReward = { xp ->
+                    authViewModel.marcarLeccionCompletada(chestId, xp)
+                    navController.popBackStack()
+                },
+                onClose = { navController.popBackStack() }
+            )
         }
     }
 }

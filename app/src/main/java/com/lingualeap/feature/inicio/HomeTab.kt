@@ -57,18 +57,18 @@ fun VistaInicio(
     val streakDays = usuario?.streakDays ?: 0
     val userName = usuario?.name?.split(" ")?.firstOrNull() ?: "Explorador"
     
-    // DEFINICIÓN DE LA ETAPA 1: ORDEN EN EL CAFÉ (8 NODOS)
+    // CORRECCIÓN DE IDS PARA COINCIDIR CON APPDATA (v87)
     val etapa1Nodos = remember(usuario) {
         val completed = usuario?.completedLessons ?: emptyList()
         listOf(
-            GalaxyNode(1, "¡Un café!", "☕", NodeType.LESSON, completed.contains(1), false),
-            GalaxyNode(2, "Cuento: Café Pro", "📖", NodeType.STORY, completed.contains(2), !completed.contains(1)),
-            GalaxyNode(3, "Mascotas", "🐶", NodeType.LESSON, completed.contains(3), !completed.contains(2)),
+            GalaxyNode(1, "Saludos", "👋", NodeType.LESSON, completed.contains(1), false),
+            GalaxyNode(2, "Amigos", "😊", NodeType.LESSON, completed.contains(2), !completed.contains(1)),
+            GalaxyNode(3, "Planes", "🍿", NodeType.LESSON, completed.contains(3), !completed.contains(2)),
             GalaxyNode(4, "Cofre", "🎁", NodeType.CHEST, completed.contains(4), !completed.contains(3)),
-            GalaxyNode(5, "Radio: Café?", "📻", NodeType.AUDIO, completed.contains(5), !completed.contains(4)),
-            GalaxyNode(6, "Barista Máster", "☕", NodeType.LESSON, completed.contains(6), !completed.contains(5)),
-            GalaxyNode(7, "Cuenta, por favor", "💳", NodeType.LESSON, completed.contains(7), !completed.contains(6)),
-            GalaxyNode(8, "Repaso Final", "🏆", NodeType.REVIEW, completed.contains(8), !completed.contains(7))
+            GalaxyNode(5, "Un Café", "☕", NodeType.LESSON, completed.contains(5), !completed.contains(4)),
+            GalaxyNode(6, "Viajes", "✈️", NodeType.LESSON, completed.contains(6), !completed.contains(5)),
+            GalaxyNode(7, "Hogar", "🏠", NodeType.LESSON, completed.contains(7), !completed.contains(6)),
+            GalaxyNode(8, "Final", "🏆", NodeType.REVIEW, completed.contains(8), !completed.contains(7))
         )
     }
 
@@ -91,8 +91,8 @@ fun VistaInicio(
 
         item {
             SectionHeaderGalaxy(
-                title = "ETAPA 1: ORDEN EN EL CAFÉ",
-                subtitle = "Domina el arte de pedir en la galaxia"
+                title = "ETAPA 1: PRIMEROS PASOS",
+                subtitle = "Comienza tu viaje estelar"
             )
         }
 
@@ -102,14 +102,14 @@ fun VistaInicio(
             LearningPathGalaxy(
                 nodos = etapa1Nodos,
                 onNodeClick = { node ->
-                    // Creamos la lección con 15 preguntas como solicitaste
-                    val lessonObj = lecciones.find { it.id == node.id } ?: Lesson(
-                        id = node.id, 
-                        title = node.title, 
-                        emoji = node.emoji,
-                        xpReward = if (node.type == NodeType.REVIEW) 50 else 20
-                    )
-                    onStart(lessonObj)
+                    // Buscamos la lección real que viene de Firebase (v87)
+                    val lessonObj = lecciones.find { it.id == node.id }
+                    if (lessonObj != null) {
+                        onStart(lessonObj)
+                    } else {
+                        // Fallback de seguridad si Firebase aún está cargando
+                        onStart(Lesson(id = node.id, title = node.title, emoji = node.emoji))
+                    }
                 }
             )
         }
@@ -353,26 +353,6 @@ fun DailyChallengeCard() {
                 Text("Gana 50 XP extras hoy", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
             }
             Text("🎯", fontSize = 32.sp)
-        }
-    }
-}
-
-@Composable
-fun QuickStatsRow(usuario: User?) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        StatBox("📚", "${usuario?.completedLessons?.size ?: 0}", "Lecciones", Modifier.weight(1f))
-        StatBox("🏅", "${usuario?.desafiosCompletados?.size ?: 0}", "Logros", Modifier.weight(1f))
-        StatBox("✨", "${usuario?.totalXp ?: 0}", "Total XP", Modifier.weight(1f))
-    }
-}
-
-@Composable
-fun StatBox(emoji: String, value: String, label: String, modifier: Modifier) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(20.dp), color = CardBg, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))) {
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(emoji, fontSize = 22.sp)
-            Text(value, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
-            Text(label.uppercase(), color = TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
