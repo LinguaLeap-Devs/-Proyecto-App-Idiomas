@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import com.lingualeap.data.model.Lesson
 import com.lingualeap.data.model.User
+import com.lingualeap.ui.components.LinguaButton
 
 // ── COLOR PALETTE GALAXY ─────────────────────
 private val DeepNavy      = Color(0xFF0D1B3E)
@@ -57,7 +58,6 @@ fun VistaInicio(
     val streakDays = usuario?.streakDays ?: 0
     val userName = usuario?.name?.split(" ")?.firstOrNull() ?: "Explorador"
     
-    // CORRECCIÓN DE IDS PARA COINCIDIR CON APPDATA (v87)
     val etapa1Nodos = remember(usuario) {
         val completed = usuario?.completedLessons ?: emptyList()
         listOf(
@@ -87,8 +87,6 @@ fun VistaInicio(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(26.dp)) }
-
         item {
             SectionHeaderGalaxy(
                 title = "ETAPA 1: PRIMEROS PASOS",
@@ -96,18 +94,14 @@ fun VistaInicio(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(20.dp)) }
-
         item {
             LearningPathGalaxy(
                 nodos = etapa1Nodos,
                 onNodeClick = { node ->
-                    // Buscamos la lección real que viene de Firebase (v87)
                     val lessonObj = lecciones.find { it.id == node.id }
                     if (lessonObj != null) {
                         onStart(lessonObj)
                     } else {
-                        // Fallback de seguridad si Firebase aún está cargando
                         onStart(Lesson(id = node.id, title = node.title, emoji = node.emoji))
                     }
                 }
@@ -308,8 +302,8 @@ fun HeaderGalaxy(
             Spacer(Modifier.height(28.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GalaxyChip("🔥 $streakDays DÍAS", CoralOrange)
-                GalaxyChip(idioma.uppercase(), NeonCyan)
+                GalaxyChipDisplay("🔥 $streakDays DÍAS", CoralOrange)
+                GalaxyChipDisplay(idioma.uppercase(), NeonCyan)
             }
 
             Spacer(Modifier.height(28.dp))
@@ -329,7 +323,7 @@ fun HeaderGalaxy(
 }
 
 @Composable
-fun GalaxyChip(text: String, color: Color) {
+fun GalaxyChipDisplay(text: String, color: Color) {
     Surface(
         color = color.copy(alpha = 0.15f),
         shape = RoundedCornerShape(12.dp),
