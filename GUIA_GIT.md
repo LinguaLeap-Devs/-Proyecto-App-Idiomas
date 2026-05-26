@@ -4,6 +4,19 @@
 
 ---
 
+## 🛠️ Configuración Inicial (IMPORTANTE)
+Si acabas de descargar el proyecto y te sale el error **"SDK location not found"**, sigue estos pasos:
+
+1. En la carpeta raíz del proyecto, crea un archivo llamado **`local.properties`**.
+2. Dentro del archivo, pega las siguientes líneas (ajusta la ruta del SDK a la de tu PC):
+   ```properties
+   sdk.dir=C\:\\Users\\TU_USUARIO\\AppData\\Local\\Android\\Sdk
+   GEMINI_API_KEY=PIDE_LA_CLAVE_AL_ADMIN
+   ```
+3. Asegúrate de pedir al administrador el archivo **`google-services.json`** y colócalo dentro de la carpeta `app/`.
+
+---
+
 ## 1. Antes de empezar (Sincronizar)
 Antes de escribir código nuevo, asegúrate de tener lo último que subieron tus compañeros:
 
@@ -17,7 +30,6 @@ git pull origin main
 
 ```bash
 # Ejemplo: git checkout -b feature/pantalla-perfil
-# Ejemplo: git checkout -b fix/error-login
 git checkout -b nombre-de-tu-rama
 ```
 
@@ -26,7 +38,7 @@ Cuando termines tu parte, guarda tus cambios localmente:
 
 ```bash
 git add .
-git commit -m "Descripción clara de lo que hiciste (ej: Agregada lógica de XP)"
+git commit -m "Descripción clara (ej: fix: corregido error en login)"
 ```
 
 ## 4. Subir tus cambios al repositorio
@@ -38,16 +50,15 @@ git push origin nombre-de-tu-rama
 
 ## 5. Crear el Pull Request (PR)
 1. Ve al repositorio en GitHub.
-2. Verás un botón amarillo que dice **"Compare & pull request"**.
-3. Haz clic en él, describe brevemente tus cambios y pide a alguien que los revise.
-4. Una vez aprobado, se podrá unir (Merge) a la rama `main`.
+2. Haz clic en **"Compare & pull request"**.
+3. Pide a un compañero que revise tus cambios antes de unirlos a `main`.
 
 ---
 
 ## 💡 Buenas Prácticas
-- **Commits pequeños:** Es mejor hacer 5 commits pequeños que uno gigante con 20 archivos cambiados.
-- **Mensajes claros:** "Arreglado error en el botón de registro" es mejor que "Cambios" o "Update".
-- **No subir archivos basura:** Asegúrate de que el `.gitignore` esté funcionando (no subas carpetas `.gradle`, `build/` o archivos `local.properties`).
+- **Commits pequeños:** Es mejor hacer varios cambios pequeños que uno gigante.
+- **Conventional Commits:** Usa prefijos como `feat:` para cosas nuevas, `fix:` para errores, y `docs:` para documentación.
+- **No subir archivos privados:** El archivo `local.properties` y `google-services.json` nunca deben subirse al Git.
 
 ---
 ¡A darle con todo al código! 💻🔥
