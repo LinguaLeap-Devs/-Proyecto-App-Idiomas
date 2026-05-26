@@ -54,105 +54,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         auth.currentUser?.let { cargarPerfilUsuario(it.uid) }
     }
 
-    fun registrar(nombre: String, correo: String, contrasena: String) {
-        viewModelScope.launch {
-            _estadoAuth.value = AuthState.Loading
-            try {
-                val result = auth.createUserWithEmailAndPassword(correo, contrasena).await()
-                val uid = result.user?.uid ?: ""
-                
-                val nuevoUsuario = User(
-                    id = uid,
-                    name = nombre.trim(),
-                    email = correo.trim(),
-                    avatarInitials = nombre.trim().take(2).uppercase(),
-                    memberSince = System.currentTimeMillis(),
-                    dailyGoalXp = 50
-                )
-
-                db.collection("users").document(uid).set(nuevoUsuario).await()
-                _usuarioActual.value = nuevoUsuario
-                _estadoAuth.value = AuthState.Success(nuevoUsuario)
-
-            } catch (e: Exception) {
-                val mensajeError = when (e) {
-                    is FirebaseAuthUserCollisionException -> "Este correo electrónico ya está registrado."
-                    else -> "No se pudo crear la cuenta: ${e.localizedMessage}"
-                }
-                _estadoAuth.value = AuthState.Error(mensajeError)
-            }
-        }
-    }
-
-    fun marcarLeccionCompletada(lessonId: Int, xp: Int) {
-        val usuario = _usuarioActual.value ?: return
-        viewModelScope.launch {
-            try {
-                val userRef = db.collection("users").document(usuario.id)
-                val yaCompletada = usuario.completedLessons.contains(lessonId)
-
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(userRef)
-                    val currentTotalXp = snapshot.getLong("totalXp") ?: 0L
-                    val currentTodayXp = snapshot.getLong("todayXp") ?: 0L
-                    val currentWeeklyXp = snapshot.getLong("weeklyXp") ?: 0L
-
-                    if (!yaCompletada) {
-                        transaction.update(userRef, "completedLessons", FieldValue.arrayUnion(lessonId))
-                        transaction.update(userRef, "totalXp", currentTotalXp + xp)
-                        transaction.update(userRef, "todayXp", currentTodayXp + xp)
-                        transaction.update(userRef, "weeklyXp", currentWeeklyXp + xp)
-                    }
-                }.await()
-
-                actualizarRachaTrasActividad(usuario)
-                cargarPerfilUsuario(usuario.id) // Recarga para actualizar UI
-            } catch (e: Exception) {
-                Log.e("AuthViewModel", "Error al guardar progreso", e)
-            }
-        }
-    }
-
-    private suspend fun actualizarRachaTrasActividad(usuario: User) {
-        val momentoActual = System.currentTimeMillis()
-        val ultimaVez = usuario.fechaUltimaLeccion
-        
-        val hoy = Calendar.getInstance()
-        val fechaUltima = Calendar.getInstance().apply { timeInMillis = ultimaVez }
-        
-        val esMismoDia = hoy.get(Calendar.YEAR) == fechaUltima.get(Calendar.YEAR) && 
-                        hoy.get(Calendar.DAY_OF_YEAR) == fechaUltima.get(Calendar.DAY_OF_YEAR)
-
-        if (ultimaVez == 0L || !esMismoDia) {
-            val diferenciaDias = if (ultimaVez == 0L) 0L else TimeUnit.MILLISECONDS.toDays(momentoActual - ultimaVez)
-            val nuevosDias = if (diferenciaDias <= 1) usuario.streakDays + 1 else 1
-            
-            val updates = mapOf(
-                "streakDays" to nuevosDias,
-                "fechaUltimaLeccion" to momentoActual,
-                "activityHistory" to FieldValue.arrayUnion(momentoActual)
-            )
-            db.collection("users").document(usuario.id).update(updates).await()
-        }
-    }
-
-    private fun cargarPerfilUsuario(uid: String) {
-        viewModelScope.launch {
-            try {
-                val doc = db.collection("users").document(uid).get().await()
-                val user = doc.toObject(User::class.java)
-                user?.let {
-                    _usuarioActual.value = it
-                    _estadoAuth.value = AuthState.Success(it)
-                    themeManager.saveDarkMode(it.darkModeEnabled)
-                    cargarRanking()
-                    cargarRankingAmigos()
-                }
-            } catch (e: Exception) {
-                Log.e("AuthViewModel", "Error cargando perfil", e)
-            }
-        }
-    }
+    // --- AUTENTICACIÓN ---
 
     fun login(correo: String, contrasena: String) {
         viewModelScope.launch {
@@ -166,35 +68,174 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun registrar(nombre: String, correo: String, contrasena: String) {
+        viewModelScope.launch {
+            _estadoAuth.value = AuthState.Loading
+            try {
+                val result = auth.createUserWithEmailAndPassword(correo, contrasena).await()
+                val uid = result.user?.uid ?: ""
+                val nuevoUsuario = User(
+                    id = uid,
+                    name = nombre.trim(),
+                    email = correo.trim(),
+                    avatarInitials = nombre.trim().take(2).uppercase(),
+                    memberSince = System.currentTimeMillis()
+                )
+                db.collection("users").document(uid).set(nuevoUsuario).await()
+                _usuarioActual.value = nuevoUsuario
+                _estadoAuth.value = AuthState.Success(nuevoUsuario)
+            } catch (e: Exception) {
+                _estadoAuth.value = AuthState.Error(e.localizedMessage ?: "Error al registrar")
+            }
+        }
+    }
+
+    fun loginConGoogle(idToken: String) {
+        viewModelScope.launch {
+            _estadoAuth.value = AuthState.Loading
+            try {
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val result = auth.signInWithCredential(credential).await()
+                result.user?.let { cargarPerfilUsuario(it.uid) }
+            } catch (e: Exception) {
+                _estadoAuth.value = AuthState.Error("Error con Google")
+            }
+        }
+    }
+
     fun cerrarSesion() {
         auth.signOut()
         _usuarioActual.value = null
         _estadoAuth.value = AuthState.Idle
     }
 
-    fun cargarRanking() {
+    fun limpiarError() {
+        if (_estadoAuth.value is AuthState.Error) _estadoAuth.value = AuthState.Idle
+    }
+
+    fun mostrarErrorManual(mensaje: String) {
+        _estadoAuth.value = AuthState.Error(mensaje)
+    }
+
+    // --- PERFIL Y AJUSTES ---
+
+    private fun cargarPerfilUsuario(uid: String) {
         viewModelScope.launch {
             try {
-                val snapshot = db.collection("users")
-                    .orderBy("totalXp", Query.Direction.DESCENDING)
-                    .limit(20)
-                    .get().await()
-                _rankingUsuarios.value = snapshot.toObjects(User::class.java)
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error ranking", e) }
+                val doc = db.collection("users").document(uid).get().await()
+                val user = doc.toObject(User::class.java)
+                user?.let {
+                    _usuarioActual.value = it
+                    _estadoAuth.value = AuthState.Success(it)
+                    themeManager.saveDarkMode(it.darkModeEnabled)
+                    cargarRanking()
+                    cargarRankingAmigos()
+                }
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error perfil", e) }
         }
     }
 
-    fun cargarRankingAmigos() {
-        val user = _usuarioActual.value ?: return
+    fun actualizarNombre(nuevoNombre: String) {
+        actualizarCampoUsuario("name", nuevoNombre) { copy(name = nuevoNombre) }
+    }
+
+    fun cambiarContrasena(nueva: String) {
         viewModelScope.launch {
-            try {
-                val ids = (user.friendsIds + user.id).take(25) // Límite de seguridad Firestore
-                val snapshot = db.collection("users").whereIn("id", ids).get().await()
-                _rankingAmigos.value = snapshot.toObjects(User::class.java).sortedByDescending { it.totalXp }
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error ranking amigos", e) }
+            try { auth.currentUser?.updatePassword(nueva)?.await() }
+            catch (e: Exception) { _estadoAuth.value = AuthState.Error("Error al cambiar contraseña") }
         }
     }
-    
+
+    fun actualizarMetaDiaria(xp: Int) {
+        actualizarCampoUsuario("dailyGoalXp", xp) { copy(dailyGoalXp = xp) }
+    }
+
+    fun actualizarIdiomaUsuario(lang: Language) {
+        actualizarCampoUsuario("selectedLang", lang) { copy(selectedLang = lang) }
+    }
+
+    fun actualizarIdiomaNativo(idioma: String) {
+        actualizarCampoUsuario("nativeLang", idioma) { copy(nativeLang = idioma) }
+    }
+
+    fun toggleDarkMode(enabled: Boolean) {
+        viewModelScope.launch {
+            themeManager.saveDarkMode(enabled)
+            actualizarCampoUsuario("darkModeEnabled", enabled) { copy(darkModeEnabled = enabled) }
+        }
+    }
+
+    fun toggleNotificaciones(e: Boolean) = actualizarCampoUsuario("notificationsEnabled", e) { copy(notificationsEnabled = e) }
+    fun toggleStreakNotifications(e: Boolean) = actualizarCampoUsuario("streakNotificationsEnabled", e) { copy(streakNotificationsEnabled = e) }
+    fun toggleSounds(e: Boolean) = actualizarCampoUsuario("soundsEnabled", e) { copy(soundsEnabled = e) }
+    fun toggleEmailNotifications(e: Boolean) = actualizarCampoUsuario("emailNotificationsEnabled", e) { copy(emailNotificationsEnabled = e) }
+    fun toggleShowAiChatIdeas(e: Boolean) = actualizarCampoUsuario("showAiChatIdeas", e) { copy(showAiChatIdeas = e) }
+    fun updateChatTextSize(s: Float) = actualizarCampoUsuario("chatTextSize", s) { copy(chatTextSize = s) }
+
+    private fun actualizarCampoUsuario(campo: String, valor: Any, localUpdate: User.() -> User) {
+        val usuario = _usuarioActual.value ?: return
+        viewModelScope.launch {
+            try {
+                db.collection("users").document(usuario.id).update(campo, valor).await()
+                _usuarioActual.value = usuario.localUpdate()
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error $campo", e) }
+        }
+    }
+
+    // --- GAMIFICACIÓN Y ESTUDIO ---
+
+    fun marcarLeccionCompletada(lessonId: Int, xp: Int) {
+        val usuario = _usuarioActual.value ?: return
+        viewModelScope.launch {
+            try {
+                val userRef = db.collection("users").document(usuario.id)
+                db.runTransaction { transaction ->
+                    val snapshot = transaction.get(userRef)
+                    val total = (snapshot.getLong("totalXp") ?: 0L) + xp
+                    transaction.update(userRef, "completedLessons", FieldValue.arrayUnion(lessonId))
+                    transaction.update(userRef, "totalXp", total)
+                    transaction.update(userRef, "todayXp", (snapshot.getLong("todayXp") ?: 0L) + xp)
+                    transaction.update(userRef, "weeklyXp", (snapshot.getLong("weeklyXp") ?: 0L) + xp)
+                }.await()
+                actualizarRachaTrasActividad(usuario)
+                cargarPerfilUsuario(usuario.id)
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error progreso", e) }
+        }
+    }
+
+    private suspend fun actualizarRachaTrasActividad(usuario: User) {
+        val ahora = System.currentTimeMillis()
+        val hoy = Calendar.getInstance()
+        val ultima = Calendar.getInstance().apply { timeInMillis = usuario.fechaUltimaLeccion }
+        
+        if (usuario.fechaUltimaLeccion == 0L || hoy.get(Calendar.DAY_OF_YEAR) != ultima.get(Calendar.DAY_OF_YEAR)) {
+            val diff = if (usuario.fechaUltimaLeccion == 0L) 0L else TimeUnit.MILLISECONDS.toDays(ahora - usuario.fechaUltimaLeccion)
+            val nuevaRacha = if (diff <= 1) usuario.streakDays + 1 else 1
+            
+            db.collection("users").document(usuario.id).update(mapOf(
+                "streakDays" to nuevaRacha,
+                "fechaUltimaLeccion" to ahora,
+                "activityHistory" to FieldValue.arrayUnion(ahora)
+            )).await()
+        }
+    }
+
+    fun registrarErrorEnPregunta(id: Int) {
+        val usuario = _usuarioActual.value ?: return
+        viewModelScope.launch {
+            db.collection("users").document(usuario.id).update("wrongQuestionsIds", FieldValue.arrayUnion(id)).await()
+            _usuarioActual.value = usuario.copy(wrongQuestionsIds = usuario.wrongQuestionsIds + id)
+        }
+    }
+
+    fun eliminarErrorDePregunta(id: Int) {
+        val usuario = _usuarioActual.value ?: return
+        viewModelScope.launch {
+            db.collection("users").document(usuario.id).update("wrongQuestionsIds", FieldValue.arrayRemove(id)).await()
+            _usuarioActual.value = usuario.copy(wrongQuestionsIds = usuario.wrongQuestionsIds - id)
+        }
+    }
+
     fun toggleFavoriteWord(word: String) {
         val usuario = _usuarioActual.value ?: return
         val isFavorite = usuario.favoriteWordsIds.contains(word)
@@ -206,48 +247,89 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun registrarErrorEnPregunta(id: Int) {
-        val usuario = _usuarioActual.value ?: return
-        if (usuario.wrongQuestionsIds.contains(id)) return
+    // --- RANKING Y SOCIAL ---
+
+    fun cargarRanking() {
         viewModelScope.launch {
-            db.collection("users").document(usuario.id).update("wrongQuestionsIds", FieldValue.arrayUnion(id)).await()
-            _usuarioActual.value = usuario.copy(wrongQuestionsIds = usuario.wrongQuestionsIds + id)
+            try {
+                val snap = db.collection("users").orderBy("totalXp", Query.Direction.DESCENDING).limit(20).get().await()
+                _rankingUsuarios.value = snap.toObjects(User::class.java)
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error ranking", e) }
         }
     }
 
-    fun actualizarMetaDiaria(xp: Int) {
-        val usuario = _usuarioActual.value ?: return
+    fun cargarRankingAmigos() {
+        val u = _usuarioActual.value ?: return
         viewModelScope.launch {
             try {
-                db.collection("users").document(usuario.id).update("dailyGoalXp", xp).await()
-                _usuarioActual.value = usuario.copy(dailyGoalXp = xp)
-            } catch (e: Exception) { Log.e("AuthViewModel", "Error meta diaria", e) }
+                val ids = (u.friendsIds + u.id).take(25)
+                val snap = db.collection("users").whereIn("id", ids).get().await()
+                _rankingAmigos.value = snap.toObjects(User::class.java).sortedByDescending { it.totalXp }
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error amigos", e) }
+        }
+    }
+
+    fun buscarUsuarios(query: String) {
+        if (query.isBlank()) { _resultadosBusqueda.value = emptyList(); return }
+        viewModelScope.launch {
+            try {
+                val snap = db.collection("users").orderBy("name").startAt(query).endAt(query + "\uf8ff").limit(10).get().await()
+                _resultadosBusqueda.value = snap.toObjects(User::class.java).filter { it.id != _usuarioActual.value?.id }
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error búsqueda", e) }
+        }
+    }
+
+    fun limpiarBusqueda() { _resultadosBusqueda.value = emptyList() }
+
+    fun agregarAmigo(amigoId: String) {
+        val u = _usuarioActual.value ?: return
+        viewModelScope.launch {
+            try {
+                db.collection("users").document(u.id).update("friendsIds", FieldValue.arrayUnion(amigoId)).await()
+                _usuarioActual.value = u.copy(friendsIds = u.friendsIds + amigoId)
+                cargarRankingAmigos()
+            } catch (e: Exception) { Log.e("AuthViewModel", "Error amigo", e) }
         }
     }
 
     fun completarOnboarding(
-        country: String, region: String, nativeLang: String, 
-        learningLanguage: Language, level: String, name: String, 
-        birthDate: String, gender: String
+        country: String,
+        region: String,
+        nativeLang: String,
+        learningLanguage: Language,
+        level: String,
+        name: String,
+        birthDate: String,
+        gender: String
     ) {
-        val usuario = _usuarioActual.value ?: return
+        val u = _usuarioActual.value ?: return
         viewModelScope.launch {
             _cargandoOnboarding.value = true
             try {
-                val updates = mapOf(
-                    "country" to country, "region" to region, "nativeLang" to nativeLang,
-                    "selectedLang" to learningLanguage, "learningLevel" to level,
-                    "name" to name, "birthDate" to birthDate, "gender" to gender
+                val m = mapOf(
+                    "country" to country,
+                    "region" to region,
+                    "nativeLang" to nativeLang,
+                    "selectedLang" to learningLanguage,
+                    "learningLevel" to level,
+                    "name" to name,
+                    "birthDate" to birthDate,
+                    "gender" to gender
                 )
-                db.collection("users").document(usuario.id).update(updates).await()
-                _usuarioActual.value = usuario.copy(
-                    country = country, region = region, nativeLang = nativeLang,
-                    selectedLang = learningLanguage, learningLevel = level,
-                    name = name, birthDate = birthDate, gender = gender
+                db.collection("users").document(u.id).update(m).await()
+                _usuarioActual.value = u.copy(
+                    country = country,
+                    region = region,
+                    nativeLang = nativeLang,
+                    selectedLang = learningLanguage,
+                    learningLevel = level,
+                    name = name,
+                    birthDate = birthDate,
+                    gender = gender
                 )
                 _onboardingFinalizado.value = true
             } catch (e: Exception) {
-                _estadoAuth.value = AuthState.Error("Error al guardar preferencias.")
+                _estadoAuth.value = AuthState.Error("Error Onboarding")
             } finally {
                 _cargandoOnboarding.value = false
             }
