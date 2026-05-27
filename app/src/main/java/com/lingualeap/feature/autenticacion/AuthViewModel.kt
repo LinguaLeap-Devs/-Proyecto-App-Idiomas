@@ -51,6 +51,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     init {
         auth.currentUser?.let { user ->
             if (user.isEmailVerified) {
+                _estadoAuth.value = AuthState.Loading
                 cargarPerfilUsuario(user.uid)
             } else {
                 viewModelScope.launch {

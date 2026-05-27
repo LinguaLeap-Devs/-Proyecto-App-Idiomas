@@ -5,10 +5,13 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,15 +30,16 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
+import com.lingualeap.data.model.AuthState
 import com.lingualeap.feature.autenticacion.AuthViewModel
 import com.lingualeap.R
 import com.lingualeap.ui.components.LinguaButton
 import com.lingualeap.ui.theme.LinguaColors
 import kotlinx.coroutines.delay
-
 
 
 @Suppress("DEPRECATION")
@@ -46,6 +50,9 @@ fun SplashScreen(
     onNavigateToLogin   : () -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
+    val authState by viewModel.estadoAuth.collectAsStateWithLifecycle()
+    val isLoading = authState is AuthState.Loading
+    val errorMsg = (authState as? AuthState.Error)?.message?.substringAfter(":")?.trim()
 
     val context = LocalContext.current
     val googleSignInOptions = remember {
@@ -82,9 +89,6 @@ fun SplashScreen(
         label = "logo_scale"
     )
 
-    // Usamos los colores del esquema para el fondo si queremos que cambie, 
-    // o mantenemos los de marca para consistencia. Aquí usaremos una mezcla 
-    // que respete la identidad visual pero sea consciente del tema.
     val backgroundBrush = Brush.verticalGradient(
         colors = listOf(
             LinguaColors.PrimaryDark,
@@ -103,7 +107,6 @@ fun SplashScreen(
 
         Spacer(Modifier.weight(1f))
 
-        // -- NUEVO LOGO ESPARTANO ----------
         Box(
             modifier = Modifier
                 .scale(logoScale)
@@ -132,7 +135,7 @@ fun SplashScreen(
             Text(
                 text       = stringResource(R.string.app_name),
                 style      = MaterialTheme.typography.displayLarge,
-                fontSize   = 44.sp, // Ajuste manual para el impacto visual de la Splash
+                fontSize   = 44.sp,
                 fontWeight = FontWeight.Black,
                 color      = Color.White,
                 letterSpacing = (-1.5).sp
@@ -177,8 +180,9 @@ fun SplashScreen(
                 LinguaButton(
                     text    = stringResource(R.string.splash_button_create_account),
                     onClick = onNavigateToRegister,
-                    containerColor = Color.White, 
-                    contentColor = LinguaColors.PrimaryDark, // Texto azul para que se vea
+                    enabled = !isLoading,
+                    containerColor = Color.White,
+                    contentColor = LinguaColors.PrimaryDark,
                     modifier = Modifier.fillMaxWidth().height(58.dp)
                 )
 
@@ -187,6 +191,8 @@ fun SplashScreen(
                 LinguaButton(
                     text    = stringResource(R.string.splash_button_google),
                     onClick = { launcher.launch(googleSignInClient.signInIntent) },
+                    enabled = !isLoading,
+                    isLoading = isLoading,
                     containerColor = Color.White,
                     contentColor = Color.DarkGray,
                     modifier = Modifier.fillMaxWidth().height(58.dp)
@@ -194,16 +200,33 @@ fun SplashScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                androidx.compose.material3.TextButton(
+                TextButton(
                     onClick  = onNavigateToLogin,
+                    enabled  = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text       = stringResource(R.string.splash_button_login),
-                        color      = Color.White,
+                        color      = Color.White.copy(alpha = if (isLoading) 0.5f else 1f),
                         style      = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 1.sp
+                    )
+                }
+
+                if (errorMsg != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = errorMsg,
+                        color = Color(0xFFFFB4AB),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.Red.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                            .clickable { viewModel.limpiarError() }
                     )
                 }
             }
